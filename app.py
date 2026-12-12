@@ -6,7 +6,8 @@ This file is the "screen": it only displays numbers and collects input.
 All the database work lives in demo_data.py.
 
 The page has five tabs:
-  1. Dashboard       - today's numbers, the 7-day chart, low stock, expiry
+  1. Dashboard       - the command assistant, today's numbers, the 7-day chart,
+                       low stock, and expiry
   2. Inventory       - add, edit, and restock products
   3. New sale        - build a cart, review the bill, confirm the sale
   4. Customer order  - a demo customer picks products, pickup or delivery
@@ -18,7 +19,9 @@ from datetime import date, timedelta
 import pandas as pd
 import streamlit as st
 
+import command_parser
 import demo_data
+import gemini_assistant
 
 st.set_page_config(
     page_title="Dukaan Saathi - Shopkeeper Dashboard",
@@ -51,6 +54,35 @@ def show_flash(area):
         st.success(message)
 
 
+def interpret_command(command_text, product_names):
+    """Read one command and return (parsed, engine, problem).
+
+    Gemini is tried first, then the hand-written parser in command_parser.py.
+    That fallback is what keeps the assistant working with no key, no network,
+    or an answer that does not fit the contract.
+
+    The typed box and the voice recording both call this ONE function, so a
+    spoken command can never be interpreted differently from a typed one.
+    """
+    if gemini_assistant.is_configured():
+        try:
+            return (
+                gemini_assistant.interpret(command_text, product_names),
+                f"Gemini ({gemini_assistant.MODEL_NAME})",
+                None,
+            )
+        except gemini_assistant.AssistantError as error:
+            problem = str(error)
+    else:
+        problem = None
+
+    return (
+        command_parser.parse_command(command_text, product_names),
+        "Rule-based parser (fallback)",
+        problem,
+    )
+
+
 # ---------------------------------------------------------------------------
 # Header
 # ---------------------------------------------------------------------------
@@ -78,6 +110,402 @@ tab_dashboard, tab_inventory, tab_billing, tab_order, tab_manage = st.tabs(
 # TAB 1 - the dashboard that already existed
 # ===========================================================================
 with tab_dashboard:
+    # -----------------------------------------------------------------------
+    # Dukaan Saathi Command Assistant (Gemini, with a rule-based fallback)
+    # -----------------------------------------------------------------------
+    # When a Gemini API key is configured, gemini_assistant.py asks Gemini to
+    # read a short command in English, Hindi, or Hinglish and answer with the
+    # same JSON format as data/shopkeeper_commands.csv. Gemini's answer is
+    # checked against the live product list before it is used, and any problem
+    # (no key, no network, an answer that does not fit the contract) falls back
+    # to the hand-written parser in command_parser.py.
+    #
+    # Either way this panel only PROPOSES a sale or a restock: the Confirm
+    # button below is what calls demo_data.record_sale() or
+    # demo_data.restock_product(), so no business rule is repeated here.
+    st.subheader("🗣️ Dukaan Saathi Command Assistant (demo)")
+
+    st.info(
+        "**Gemini command interpreter, with a rule-based fallback.** When a "
+        "Gemini API key is configured, Gemini reads the command and answers "
+        "with the same five-field JSON as the dataset's `completion` column. "
+        "Every answer is checked against the live product list and the allowed "
+        "action names before it is used, and a sale or a restock still needs "
+        "the Confirm button below. You can **type** a command or **speak** one: "
+        "a recording is transcribed in memory and then handled exactly like "
+        "typed text, so voice can never execute anything on its own. If no key "
+        "is configured, or Gemini cannot be reached, the hand-written parser in "
+        "`command_parser.py` answers instead, so typed commands always keep "
+        "working. The Adaption dataset is **not** connected yet. Every figure "
+        "and action here is demo data."
+    )
+
+    if gemini_assistant.is_configured():
+        st.caption(
+            f"Gemini is configured, using model `{gemini_assistant.MODEL_NAME}`. "
+            "The API key is never shown on screen."
+        )
+    else:
+        with st.expander("Gemini is not connected yet - how to switch it on"):
+            st.markdown(gemini_assistant.setup_help())
+
+    show_flash("assistant")
+
+    all_products = demo_data.get_all_products()
+    product_names = all_products["name"].tolist()
+    product_ids = dict(zip(all_products["name"], all_products["id"]))
+
+    command_text = st.text_input(
+        "Type a command",
+        placeholder=(
+            "Chai Patti ke 3 packet bech do  |  Restock Namkeen Mix 200g with "
+            "8 packs  |  कितना स्टॉक बचा है?"
+        ),
+        key="assistant_command",
+    )
+
+    interpret_col, clear_col = st.columns(2)
+
+    if interpret_col.button(
+        "Interpret command", type="primary", key="assistant_interpret"
+    ):
+        if not command_text.strip():
+            st.warning(
+                "Type a command first, for example: Restock Chai Patti 250g with "
+                "12 packs."
+            )
+        else:
+            # The same helper the voice recording uses, so a typed and a spoken
+            # command always follow the identical path.
+            parsed_answer, engine, gemini_problem = interpret_command(
+                command_text, product_names
+            )
+
+            st.session_state["assistant_parsed"] = parsed_answer
+            st.session_state["assistant_text"] = command_text
+            st.session_state["assistant_label"] = "You typed"
+            st.session_state["assistant_engine"] = engine
+            st.session_state["assistant_problem"] = gemini_problem
+
+    if clear_col.button("Clear assistant", key="assistant_clear"):
+        st.session_state.pop("assistant_parsed", None)
+        st.session_state.pop("assistant_text", None)
+        st.session_state.pop("assistant_engine", None)
+        st.session_state.pop("assistant_problem", None)
+        st.session_state.pop("assistant_label", None)
+        # A fresh widget key gives the recorder an empty state again.
+        st.session_state["assistant_audio_round"] = (
+            st.session_state.get("assistant_audio_round", 0) + 1
+        )
+        st.rerun()
+
+    # -----------------------------------------------------------------------
+    # Voice input (demo) - the recording is heard, never acted on
+    # -----------------------------------------------------------------------
+    # The recording is read into memory, sent to Gemini to be transcribed, and
+    # then dropped. Nothing is written to disk, to the demo database, or to a
+    # customer record. The words then take the SAME path as the typed box, so a
+    # spoken sale still stops at the Confirm button below.
+    if "assistant_audio_round" not in st.session_state:
+        st.session_state["assistant_audio_round"] = 0
+
+    with st.expander("🎤 Voice input (demo) - speak a command"):
+        st.caption(
+            "Record a short demo command in English, Hindi, or Hinglish. The "
+            "recording is transcribed in memory and then treated exactly like a "
+            "typed command: you see the JSON first, and a sale or a restock still "
+            "needs the Confirm button. No recording is saved to disk, to the demo "
+            "database, or to any customer record."
+        )
+
+        if not gemini_assistant.is_configured():
+            # The microphone is the only part that needs Gemini. The typed box
+            # above keeps working through the rule-based parser.
+            st.warning(gemini_assistant.VOICE_NEEDS_GEMINI)
+        else:
+            recorded_audio = st.audio_input(
+                "Record a short demo command",
+                key=f"assistant_audio_{st.session_state['assistant_audio_round']}",
+            )
+
+            if recorded_audio is None:
+                st.caption(
+                    "Nothing recorded yet. Press the microphone, speak one short "
+                    "command, then press **Use this recording**."
+                )
+            else:
+                # The bytes are read straight into memory - no temporary file.
+                audio_bytes = (
+                    recorded_audio.getvalue()
+                    if hasattr(recorded_audio, "getvalue")
+                    else recorded_audio.read()
+                )
+                audio_type = getattr(recorded_audio, "type", None) or "audio/wav"
+                st.caption(
+                    f"Recording ready ({len(audio_bytes):,} bytes, {audio_type}). "
+                    "It stays in memory only."
+                )
+
+                if st.button("Use this recording", key="assistant_voice_use"):
+                    try:
+                        transcript = gemini_assistant.transcribe_audio(
+                            audio_bytes, audio_type
+                        )
+                    except gemini_assistant.AssistantError as error:
+                        st.error(str(error))
+                    else:
+                        # From here on this is just text, so it is checked and
+                        # confirmed exactly like something typed by hand.
+                        parsed_answer, engine, gemini_problem = interpret_command(
+                            transcript, product_names
+                        )
+                        st.session_state["assistant_parsed"] = parsed_answer
+                        st.session_state["assistant_text"] = transcript
+                        st.session_state["assistant_label"] = (
+                            "You said (transcribed from the recording)"
+                        )
+                        st.session_state["assistant_engine"] = engine
+                        st.session_state["assistant_problem"] = gemini_problem
+
+    parsed = st.session_state.get("assistant_parsed")
+
+    if parsed:
+        input_label = st.session_state.get("assistant_label", "You typed")
+        st.caption(f"**{input_label}:** {st.session_state.get('assistant_text', '')}")
+
+        engine_used = st.session_state.get(
+            "assistant_engine", "Rule-based parser (fallback)"
+        )
+        st.caption(f"**Interpreted by:** {engine_used} - demo command only.")
+        gemini_problem = st.session_state.get("assistant_problem")
+        if gemini_problem:
+            st.warning(f"Gemini was not used: {gemini_problem}")
+
+        st.markdown(
+            "**What the assistant understood** - the same five JSON fields as "
+            "the dataset:"
+        )
+        st.code(command_parser.to_json(parsed), language="json")
+
+        action = parsed["action"]
+        product_name = parsed["product"]
+        quantity = parsed["quantity"]
+
+        # -------------------------------------------------------------------
+        # Not clear enough - ask, and change nothing
+        # -------------------------------------------------------------------
+        if action == "clarify":
+            st.warning(f"❓ {parsed['reply']}")
+            st.caption(
+                "Nothing was changed. Naming the exact demo product and a number "
+                "usually helps, for example: *Sold 2 packs of Ghar Ka Atta 5kg.*"
+            )
+
+        # -------------------------------------------------------------------
+        # A sale or a restock - show it, then wait for Confirm
+        # -------------------------------------------------------------------
+        elif action in command_parser.STOCK_CHANGING_ACTIONS:
+            product_id = product_ids.get(product_name)
+            product = demo_data.get_product(product_id) if product_id else None
+
+            st.warning(
+                "**This would change the demo stock. Nothing is saved until you "
+                "press Confirm.**"
+            )
+
+            if product is None:
+                st.error(
+                    "That product is no longer in the inventory, so nothing can be "
+                    "done. Press Clear assistant and try again."
+                )
+            else:
+                if action == "record_sale":
+                    st.write(
+                        f"Proposed action: **sell {quantity} x {product_name}** "
+                        f"(demo). Stock would go from **{product['stock_qty']}** to "
+                        f"**{product['stock_qty'] - quantity}**, and one demo bill "
+                        f"would be recorded."
+                    )
+                    if quantity > product["stock_qty"]:
+                        st.error(
+                            f"Only {product['stock_qty']} unit(s) of "
+                            f"{product_name} are in stock, so this sale will be "
+                            f"refused when you confirm."
+                        )
+                else:
+                    st.write(
+                        f"Proposed action: **restock {quantity} unit(s) of "
+                        f"{product_name}** (demo). Stock would go from "
+                        f"**{product['stock_qty']}** to "
+                        f"**{product['stock_qty'] + quantity}**."
+                    )
+
+                st.caption(
+                    "The preview above is only arithmetic. The real checks happen "
+                    "when you confirm: `record_sale()` refuses expired products and "
+                    "never sells more than the stock you have."
+                )
+
+                confirm_col, cancel_col = st.columns(2)
+
+                if confirm_col.button(
+                    "✅ Confirm (demo)", type="primary", key="assistant_confirm"
+                ):
+                    try:
+                        if action == "record_sale":
+                            receipt = demo_data.record_sale({product_id: quantity})
+                        else:
+                            new_total = demo_data.restock_product(product_id, quantity)
+                    except ValueError as error:
+                        st.error(str(error))
+                    else:
+                        if action == "record_sale":
+                            message = (
+                                f"Demo sale recorded as "
+                                f"{demo_data.format_bill_no(receipt['bill_no'])}: "
+                                f"{quantity} x {product_name}. The stock was "
+                                f"reduced."
+                            )
+                        else:
+                            message = (
+                                f"Demo restock saved: added {quantity} unit(s) of "
+                                f"{product_name}. It now has {new_total} in stock."
+                            )
+                        st.session_state["flash_assistant"] = message
+                        st.session_state.pop("assistant_parsed", None)
+                        st.session_state.pop("assistant_text", None)
+                        st.rerun()
+
+                if cancel_col.button("Cancel", key="assistant_cancel"):
+                    st.session_state.pop("assistant_parsed", None)
+                    st.session_state.pop("assistant_text", None)
+                    st.rerun()
+
+        # -------------------------------------------------------------------
+        # Read-only checks - they only show what demo_data.py already knows
+        # -------------------------------------------------------------------
+        elif action == "check_stock":
+            product_id = product_ids.get(product_name)
+            product = demo_data.get_product(product_id) if product_id else None
+            if product is None:
+                st.error("That product is no longer in the inventory.")
+            else:
+                st.metric(
+                    f"{product_name} - units left (demo)", int(product["stock_qty"])
+                )
+                st.write(
+                    f"Reorder level: **{product['reorder_level']}** units  |  "
+                    f"Expiry date: **{product['expiry_date'] or 'does not expire'}**"
+                )
+
+        elif action == "check_low_stock":
+            low = demo_data.get_low_stock_items()
+            if low.empty:
+                st.success("Nothing is at or below its reorder level right now.")
+            else:
+                st.dataframe(
+                    low.rename(
+                        columns={
+                            "name": "Product",
+                            "category": "Category",
+                            "stock_qty": "Units left",
+                            "reorder_level": "Reorder at",
+                        }
+                    ),
+                    hide_index=True,
+                )
+
+        elif action == "check_expiring_soon":
+            expiring_soon = demo_data.get_expiring_items()
+            if expiring_soon.empty:
+                st.success("Nothing expires in the next 7 days.")
+            else:
+                st.dataframe(
+                    expiring_soon.rename(
+                        columns={
+                            "name": "Product",
+                            "expiry_date": "Expiry date",
+                            "days_left": "Days left",
+                            "stock_qty": "Units in stock",
+                        }
+                    ),
+                    hide_index=True,
+                )
+
+        elif action == "check_expired":
+            already_expired = demo_data.get_expired_items()
+            if already_expired.empty:
+                st.success("No expired products in the demo data.")
+            else:
+                expired_table = already_expired.rename(
+                    columns={
+                        "name": "Product",
+                        "expiry_date": "Expiry date",
+                        "days_left": "Days since expiry",
+                        "stock_qty": "Units in stock",
+                    }
+                )
+                # days_left is negative once a date has passed; show a plain count.
+                expired_table["Days since expiry"] = expired_table[
+                    "Days since expiry"
+                ].abs()
+                st.dataframe(expired_table, hide_index=True)
+
+        elif action == "check_product_expiry":
+            product_id = product_ids.get(product_name)
+            product = demo_data.get_product(product_id) if product_id else None
+            if product is None:
+                st.error("That product is no longer in the inventory.")
+            elif product["expiry_date"] is None:
+                st.success(
+                    f"**{product_name}** does not expire - no expiry date is saved."
+                )
+            else:
+                days = (date.fromisoformat(product["expiry_date"]) - date.today()).days
+                if days < 0:
+                    when = f"that date passed {abs(days)} day(s) ago"
+                elif days == 0:
+                    when = "that is today, and it can still be sold today"
+                else:
+                    when = f"that is in {days} day(s)"
+                st.write(f"Expiry date: **{product['expiry_date']}** ({when}).")
+                st.caption(
+                    "A demo product expires at the end of its expiry date, so it "
+                    "can still be sold on that day. Whether a sale is allowed is "
+                    "decided by `demo_data.record_sale()`, not by this panel."
+                )
+
+        st.caption(
+            "This panel is a demo. It calls the same "
+            "`demo_data.record_sale()` and `demo_data.restock_product()` as the "
+            "Billing and Inventory tabs, so the expiry and stock rules are not "
+            "copied here."
+        )
+
+    with st.expander("Example demo commands to try"):
+        st.markdown(
+            "- **Sale:** `Sold 2 packs of Ghar Ka Atta 5kg.` / "
+            "`Chai Patti ke 3 packet bech do.` / `दो पैकेट चाय पत्ती बेच दो।`\n"
+            "- **Restock:** `Restock Chai Patti 250g with 12 packs.` / "
+            "`आटा 5 किलो के 10 पैकेट और मंगाओ।`\n"
+            "- **Stock:** `How much Chai Patti 250g is left?` / "
+            "`Kitna stock bacha hai Meetha Sugar 1kg ka?`\n"
+            "- **Low stock:** `Which items are low on stock?` / "
+            "`Low stock items dikhao.`\n"
+            "- **Expiry:** `What is expiring in the next 7 days?` / "
+            "`Koi expired product hai kya?` / "
+            "`When does Namkeen Mix 200g expire?`\n"
+            "- **Clarify:** `Sell one packet.` / `Doodh bech do.` / "
+            "`Chai Patti bech do.`\n"
+            "- **Voice:** open *Voice input (demo)*, press the microphone, say "
+            "`Chai Patti ke 3 packet bech do`, then press **Use this "
+            "recording**.\n"
+            "- Every one of these also appears in "
+            "`data/shopkeeper_commands.csv`."
+        )
+
+    st.divider()
+
     # -----------------------------------------------------------------------
     # Read the numbers (all from demo_data.py)
     # -----------------------------------------------------------------------
@@ -921,6 +1349,104 @@ with tab_manage:
                                 f"now **{next_status}**."
                             )
                             st.rerun()
+
+    # -----------------------------------------------------------------------
+    # Demo customer reviews and repeat-customer insight
+    # -----------------------------------------------------------------------
+    # A demo customer rates a DELIVERED order. The shopkeeper only ever sees
+    # this shop's own totals and its own reviews - never another shop's figures,
+    # and never a customer's name or contact details.
+    st.divider()
+    st.markdown("#### ⭐ Customer reviews (demo data)")
+
+    review_summary = demo_data.get_review_summary()
+    review_metric_cols = st.columns(3)
+    review_metric_cols[0].metric("Reviews left (demo)", review_summary["review_count"])
+    review_metric_cols[1].metric(
+        "Average rating (demo)",
+        f"{review_summary['average_rating']:.1f} / 5"
+        if review_summary["review_count"]
+        else "no reviews yet",
+    )
+    review_metric_cols[2].metric(
+        "Repeat customers (demo)", review_summary["repeat_customer_count"]
+    )
+    st.caption(
+        "**Demo / sample data.** Ratings are left by fictional demo customers on "
+        "delivered demo orders. A **repeat customer** is a demo customer ID with "
+        "two or more delivered orders. These are this demo shop's own numbers: no "
+        "other shop's figures are shown, and no customer name, phone number, or "
+        "address is stored or displayed."
+    )
+
+    with st.expander("Rate a delivered demo order"):
+        reviewable_orders = demo_data.get_reviewable_orders()
+
+        if reviewable_orders.empty:
+            st.info(
+                "No delivered order is waiting for a review. Deliver a demo order "
+                "in this tab first, then come back here."
+            )
+        else:
+            review_order_labels = {
+                f"{demo_data.format_order_no(row['order_id'])} - {row['fulfilment']} "
+                f"- {money(row['total'])}": row["order_id"]
+                for row in reviewable_orders.to_dict("records")
+            }
+            review_order_label = st.selectbox(
+                "Delivered order to review",
+                list(review_order_labels),
+                key="review_order_choice",
+            )
+            review_order_id = review_order_labels[review_order_label]
+
+            # A form keeps the stars and the comment together, so one click
+            # saves one review.
+            with st.form("demo_review_form", clear_on_submit=True):
+                review_rating = st.slider(
+                    "Stars (1 = poor, 5 = excellent)", 1, 5, 4
+                )
+                review_comment = st.text_area(
+                    "Short review (optional)",
+                    max_chars=demo_data.REVIEW_MAX_COMMENT,
+                    placeholder="For example: Delivery was quick and the atta was fresh.",
+                )
+                if st.form_submit_button("Save demo review", type="primary"):
+                    try:
+                        saved_review = demo_data.add_review(
+                            review_order_id, review_rating, review_comment
+                        )
+                    except ValueError as error:
+                        st.error(str(error))
+                    else:
+                        st.session_state["flash_manage"] = (
+                            f"Demo review saved for {saved_review['order_no']}: "
+                            f"{saved_review['rating']} / 5."
+                        )
+                        st.rerun()
+
+    demo_reviews = demo_data.get_reviews()
+    if demo_reviews.empty:
+        st.caption("No demo reviews yet.")
+    else:
+        st.dataframe(
+            pd.DataFrame(
+                {
+                    "Order": demo_reviews["order_id"].apply(demo_data.format_order_no),
+                    "Stars": demo_reviews["rating"].apply(
+                        lambda value: "⭐" * int(value)
+                    ),
+                    "Rating": demo_reviews["rating"],
+                    "Review": demo_reviews["comment"].fillna("(no comment written)"),
+                    "Date": demo_reviews["review_date"],
+                }
+            ),
+            hide_index=True,
+        )
+        st.caption(
+            "The demo customer ID is kept in the database for the repeat-customer "
+            "count, but it is not shown here."
+        )
 
     with st.expander("How the order statuses work"):
         st.markdown(

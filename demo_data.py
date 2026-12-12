@@ -7,6 +7,7 @@ This file is the "data layer". It does five jobs:
 3. Answers a few simple questions, such as "what were today's sales?".
 4. Saves changes: adding and editing products, restocking, and recording sales.
 5. Keeps demo customer orders and moves them from Pending to Delivered.
+6. Stores demo customer reviews and counts repeat demo customers.
 
 Everything in here is DEMO / SAMPLE data. There is no real shop, customer,
 order, or payment information anywhere in this project.
@@ -136,14 +137,24 @@ def _add_missing_columns(connection):
     """Add columns that newer versions of this app need.
 
     An older demo_shop.db was created before sales.unit_cost and sales.bill_no
-    existed. This only ADDS those two columns. No row is deleted and no saved
-    sale is changed, so your existing demo sales are kept exactly as they are.
+    existed. This only ADDS those columns. No row is deleted and no saved sale
+    is changed, so your existing demo sales are kept exactly as they are.
+
+    The same idea is used for orders.customer_id, which the review and
+    repeat-customer feature needs. Adding a column never touches the products,
+    sales, bills, or orders that are already saved.
     """
     column_names = [row["name"] for row in connection.execute("PRAGMA table_info(sales)")]
     if "unit_cost" not in column_names:
         connection.execute("ALTER TABLE sales ADD COLUMN unit_cost REAL")
     if "bill_no" not in column_names:
         connection.execute("ALTER TABLE sales ADD COLUMN bill_no INTEGER")
+
+    order_columns = [
+        row["name"] for row in connection.execute("PRAGMA table_info(orders)")
+    ]
+    if "customer_id" not in order_columns:
+        connection.execute("ALTER TABLE orders ADD COLUMN customer_id TEXT")
 
     # Only fill in rows that are still empty. A cost that was already saved is
     # never overwritten, so past estimated gross profit never changes.
@@ -156,6 +167,23 @@ def _add_missing_columns(connection):
         WHERE unit_cost IS NULL
         """
     )
+
+
+def _backfill_demo_customer_ids(connection):
+    """Give every older order its stable fictional customer ID.
+
+    Only orders whose customer_id is still empty are filled in, so an order
+    that already has an ID is never changed and the counts stay stable.
+    """
+    old_orders = connection.execute(
+        "SELECT id FROM orders WHERE customer_id IS NULL OR customer_id = ''"
+    ).fetchall()
+
+    for row in old_orders:
+        connection.execute(
+            "UPDATE orders SET customer_id = ? WHERE id = ?",
+            (_demo_customer_id_for_order(row["id"]), row["id"]),
+        )
 
 
 def _backfill_bill_numbers(connection):
@@ -272,7 +300,23 @@ def ensure_demo_database():
             """
         )
 
+        # One row per demo order that the demo customer rated. order_id is
+        # UNIQUE, which is what stops one order being reviewed twice.
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS reviews (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_id    INTEGER NOT NULL UNIQUE,
+                customer_id TEXT NOT NULL,
+                rating      INTEGER NOT NULL,
+                comment     TEXT,
+                review_date TEXT NOT NULL
+            )
+            """
+        )
+
         _add_missing_columns(connection)
+        _backfill_demo_customer_ids(connection)
 
         already_seeded = connection.execute("SELECT COUNT(*) FROM products").fetchone()[0]
         if already_seeded == 0:
@@ -799,6 +843,22 @@ ORDER_STATUSES = [
 # fictional name. The order number is what tells two orders apart.
 DEMO_CUSTOMER = "Demo customer"
 
+# Fictional customer IDs, used ONLY to count repeat customers. They are labels,
+# not people: no name, phone number, address, or other real detail is stored or
+# shown anywhere. Orders take one of these IDs in turn, so the same demo
+# customer naturally comes back and the repeat count means something.
+DEMO_CUSTOMERS = [f"DEMO-CUST-{number:02d}" for number in range(1, 6)]
+
+
+def _demo_customer_id_for_order(order_id):
+    """The fictional customer ID for one order, chosen by its order number.
+
+    Taking the IDs in turn (order 1 -> ID 01, order 6 -> ID 01 again) keeps the
+    choice STABLE: the same order always belongs to the same demo customer, so
+    the repeat-customer count does not jump around between page reloads.
+    """
+    return DEMO_CUSTOMERS[(int(order_id) - 1) % len(DEMO_CUSTOMERS)]
+
 
 def get_orders():
     """All orders, newest first, as a table for the shop view."""
@@ -952,6 +1012,13 @@ def create_order(items, fulfilment, distance_km=None):
             ),
         )
         order_id = cursor.lastrowid
+
+        # Give the new order its stable fictional customer ID. This is a label
+        # used to count repeat customers, not a real person.
+        connection.execute(
+            "UPDATE orders SET customer_id = ? WHERE id = ?",
+            (_demo_customer_id_for_order(order_id), order_id),
+        )
 
         for product_id, name, quantity, unit_price in rows:
             connection.execute(
@@ -1142,3 +1209,160 @@ def set_order_status(order_id, new_status):
         connection.close()
 
     return get_order(order_id)
+
+
+# ---------------------------------------------------------------------------
+# Step 8: demo customer reviews and repeat-customer insight
+# ---------------------------------------------------------------------------
+# A review is a star rating (1-5) plus an optional short comment, left on a
+# DELIVERED demo order. Everything here is sample data about fictional
+# customers: no names, phone numbers, addresses, or real people are involved.
+REVIEW_MIN_RATING = 1
+REVIEW_MAX_RATING = 5
+REVIEW_MAX_COMMENT = 300
+
+
+def get_reviewable_orders():
+    """Delivered demo orders that have not been reviewed yet, newest first."""
+    return _read_sql(
+        """
+        SELECT orders.id AS order_id,
+               orders.order_date,
+               orders.fulfilment,
+               orders.total
+        FROM orders
+        LEFT JOIN reviews ON reviews.order_id = orders.id
+        WHERE orders.status = 'Delivered'
+          AND reviews.order_id IS NULL
+        ORDER BY orders.id DESC
+        """
+    )
+
+
+def add_review(order_id, rating, comment=None):
+    """Save one demo review for a delivered order.
+
+    A plain ValueError is raised (with a message fit for the screen) when the
+    order is not delivered, has already been reviewed, or the rating is not a
+    whole number from 1 to 5. Everything happens in one transaction, so a
+    half-saved review is impossible.
+    """
+    try:
+        rating = int(rating)
+    except (TypeError, ValueError):
+        raise ValueError("Please choose a rating from 1 to 5 stars.") from None
+
+    if not REVIEW_MIN_RATING <= rating <= REVIEW_MAX_RATING:
+        raise ValueError("Please choose a rating from 1 to 5 stars.")
+
+    comment = (comment or "").strip()
+    if len(comment) > REVIEW_MAX_COMMENT:
+        raise ValueError(
+            f"Please keep the review under {REVIEW_MAX_COMMENT} characters."
+        )
+
+    connection = _connect()
+    try:
+        order = connection.execute(
+            "SELECT id, status, customer_id FROM orders WHERE id = ?", (order_id,)
+        ).fetchone()
+        if order is None:
+            raise ValueError("That order no longer exists.")
+
+        # Only a delivered order can be rated: before delivery there is nothing
+        # for the customer to judge.
+        if order["status"] != "Delivered":
+            raise ValueError("Only a delivered order can be reviewed.")
+
+        already = connection.execute(
+            "SELECT id FROM reviews WHERE order_id = ?", (order_id,)
+        ).fetchone()
+        if already is not None:
+            raise ValueError("This order has already been reviewed.")
+
+        # Fall back to the stable ID in case an order was saved before the
+        # customer_id column existed.
+        customer_id = order["customer_id"] or _demo_customer_id_for_order(order_id)
+
+        connection.execute(
+            """
+            INSERT INTO reviews (order_id, customer_id, rating, comment, review_date)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                order_id,
+                customer_id,
+                rating,
+                comment or None,
+                date.today().isoformat(),
+            ),
+        )
+        connection.commit()
+    except Exception:
+        connection.rollback()  # nothing is saved if anything went wrong
+        raise
+    finally:
+        connection.close()
+
+    return {
+        "order_id": order_id,
+        "order_no": format_order_no(order_id),
+        "rating": rating,
+        "comment": comment,
+    }
+
+
+def get_reviews(limit=20):
+    """The most recent demo reviews, for the shopkeeper's own list.
+
+    The demo customer ID is deliberately NOT returned. The shopkeeper sees the
+    rating, the comment, and which order it belongs to - not who left it.
+    """
+    return _read_sql(
+        """
+        SELECT order_id, rating, comment, review_date
+        FROM reviews
+        ORDER BY id DESC
+        LIMIT ?
+        """,
+        (int(limit),),
+    )
+
+
+def get_review_summary():
+    """The three aggregate numbers the shopkeeper is shown.
+
+    Returns a small dict:
+
+    * review_count          - how many demo reviews were left.
+    * average_rating        - their average, or 0.0 when there are none.
+    * repeat_customer_count - demo customers with two or more DELIVERED orders.
+
+    Only counts and an average are returned, never a customer's own rows, so no
+    individual customer detail leaves this function.
+    """
+    connection = _connect()
+    try:
+        totals = connection.execute(
+            "SELECT COUNT(*) AS review_count, AVG(rating) AS average_rating FROM reviews"
+        ).fetchone()
+
+        repeat_customers = connection.execute(
+            """
+            SELECT COUNT(*) FROM (
+                SELECT customer_id
+                FROM orders
+                WHERE status = 'Delivered' AND customer_id IS NOT NULL
+                GROUP BY customer_id
+                HAVING COUNT(*) >= 2
+            )
+            """
+        ).fetchone()[0]
+    finally:
+        connection.close()
+
+    return {
+        "review_count": int(totals["review_count"] or 0),
+        "average_rating": float(totals["average_rating"] or 0.0),
+        "repeat_customer_count": int(repeat_customers or 0),
+    }

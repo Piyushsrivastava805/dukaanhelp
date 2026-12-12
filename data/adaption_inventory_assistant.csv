@@ -1,0 +1,356 @@
+prompt,completion,enhanced_prompt,enhanced_completion,language
+आटा 5 किलो के 10 पैकेट और मंगाओ।,"{""action"": ""restock_product"", ""product"": ""Ghar Ka Atta 5kg"", ""quantity"": 10, ""requires_confirmation"": true, ""reply"": ""Ghar Ka Atta 5kg के 10 पैकेट स्टॉक में जोड़ूँ? कृपया पुष्टि करें।""}",,"मैं एक AI (आर्टिफिशियल इंटेलिजेंस) हूँ, इसलिए मैं भौतिक रूप से **आटा या कोई भी सामान मंगवाने या खरीदने में सक्षम नहीं हूँ**। मेरे पास ऑनलाइन शॉपिंग साइट्स (जैसे Amazon, Flipkart, Blinkit, Zepto) से ऑर्डर प्लेस करने या भुगतान करने की सुविधा नहीं है।
+
+हालाँकि, आप यह काम बहुत आसानी से खुद कर सकते हैं:
+
+1.  **ऑनलाइन ऐप्स:** अपने फोन में **Blinkit, Zepto, Swiggy Instamart, Amazon** या **Flipkart** ऐप खोलें।
+2.  **सर्च करें:** सर्च बार में ""5kg Aata"" या ""5kg Wheat Flour"" लिखें।
+3.  **मात्रा चुनें:** कार्ट में 10 पीस (Quantity: 10) जोड़ें।
+4.  **ऑर्डर करें:** अपना पता और भुगतान विधि चुनकर ऑर्डर कन्फर्म करें।
+
+अगर आप चाहें, तो मैं आपको आटे के कुछ लोकप्रिय ब्रांड्स (जैसे आशीर्वाद, चक्की फ्रेश, पतंजलि आदि) की लिस्ट दे सकता हूँ या कीमतों का अनुमान बता सकता हूँ। क्या आप यह जानकारी चाहेंगे?",Hindi
+दूध का स्टॉक कितना है?,"{""action"": ""clarify"", ""product"": null, ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""क्या आप 'Dukaan Fresh Milk 1L' का स्टॉक पूछ रहे हैं या 'Doodh Biscuit Pack' का? कृपया बताएँ।""}",,"वर्तमान में भारत में दूध और डेयरी उत्पादों के स्टॉक की स्थिति को लेकर अलग-अलग आंकड़े और दावे सामने आए हैं:
+
+*   **स्किल्ड मिल्क पाउडर (SMP):** सितंबर 2026 की रिपोर्ट्स के अनुसार, देश में स्किल्ड मिल्क पाउडर का घरेलू स्टॉक लगभग **1 से 1.5 लाख टन** के बीच बना हुआ है। यह भंडार दूध की आपूर्ति में किसी भी संभावित कमी के दौरान अतिरिक्त सपोर्ट प्रदान करने में सक्षम माना जा रहा है।
+*   **तरल दूध और अन्य उत्पाद:** दिसंबर 2026 की ताजा रिपोर्ट्स में तरल दूध के कुल स्टॉक या उपलब्ध मात्रा का कोई विशिष्ट आंकड़ा नहीं दिया गया है। हालांकि, कुछ रिपोर्ट्स में घी, मक्खन और पनीर जैसे उत्पादों की आपूर्ति पर दबाव और कुछ ई-कॉमर्स प्लेटफॉर्म द्वारा खरीद पर लगाई गई सीमाओं की बात कही गई है।
+*   **सरकारी रुख:** वहीं, सरकार का स्पष्ट कहना है कि देश में दूध या डेयरी उत्पादों की कोई वास्तविक किल्लत नहीं है। मंत्रालय के अनुसार, स्किल्ड और होल मिल्क पाउडर, सफेद मक्खन तथा घी का पर्याप्त भंडार मौजूद है और भारत वैश्विक दूध उत्पादन का लगभग 27% हिस्सा अकेले ही उत्पादित करता है।
+
+संक्षेप में, पाउडर रूप में दूध का स्पष्ट स्टॉक (1-1.5 लाख टन) उपलब्ध है, जबकि तरल दूध के सटीक स्टॉक आंकड़े सार्वजनिक रिपोर्ट्स में स्पष्ट नहीं हैं, हालांकि सरकार स्थिति को सामान्य और भंडार को पर्याप्त बता रही है।",Hindi
+Sold 2 packs of Ghar Ka Atta 5kg at the counter.,"{""action"": ""record_sale"", ""product"": ""Ghar Ka Atta 5kg"", ""quantity"": 2, ""requires_confirmation"": true, ""reply"": ""Record a sale of 2 x Ghar Ka Atta 5kg and reduce stock by 2. Please confirm.""}",,"Got it! You've sold **2 packs of Ghar Ka Atta (5kg each)** at the counter.
+
+Would you like me to:
+1. Calculate the total weight sold? (e.g., 2 × 5kg = **10kg**)
+2. Help track inventory updates?
+3. Generate a receipt or sales record?
+4. Something else?
+
+Let me know how I can assist further! 😊",English
+अगले 7 दिन में कौन सा सामान एक्सपायर हो रहा है?,"{""action"": ""check_expiring_soon"", ""product"": null, ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""अगले 7 दिन में एक्सपायर होने वाले प्रोडक्ट देख रहा हूँ।""}",,"दिए गए डेटा के अनुसार, अगले 7 दिनों में निम्नलिखित सामान की समाप्ति तिथि आ रही है:
+
+*   **ब्रेड:** यह पेंट्री में रखा है और इसकी 'बेस्ट बाय' तारीख 12 दिसंबर है (6 दिन शेष)।
+*   **होल मिल्क (Whole Milk):** यह रेफ्रिजरेटर में रखा है और इसकी 'बेस्ट बाय' तारीख 13 दिसंबर है (7 दिन शेष)।
+
+इनमें से कोई भी आइटम आज या पहले ही एक्सपायर नहीं हुआ है, और न ही किसी के खराब होने की सूचना दर्ज की गई है। सामान्य सलाह यह है कि जिन वस्तुओं की समाप्ति 1 से 3 दिनों में हो रही है उन्हें सबसे पहले उपयोग करें, जबकि 4 से 7 दिनों में एक्सपायर होने वाली वस्तुओं को इस सप्ताह के भीतर इस्तेमाल करने की योजना बनाएं।",Hindi
+Add 4 Dukaan Fresh Milk 1L to today's sales.,"{""action"": ""record_sale"", ""product"": ""Dukaan Fresh Milk 1L"", ""quantity"": 4, ""requires_confirmation"": true, ""reply"": ""Record a sale of 4 x Dukaan Fresh Milk 1L and reduce stock by 4. Please confirm.""}",,"I cannot directly access your store's Point of Sale (POS) system, inventory database, or sales ledger to update records in real time.
+
+However, I can help you **format the entry** so you can easily copy and paste it into your system or log it manually. Here is the sales entry based on your request:
+
+### 🧾 Sales Entry Draft
+
+| Date | Item Description | Quantity | Unit | Total Units |
+| :--- | :--- | :--- | :--- | :--- |
+| Today | Dukaan Fresh Milk 1L | 4 | Liters | 4 L |
+
+**To complete this record, you may need to:**
+1.  Enter the **price per unit** to calculate the total revenue.
+2.  Deduct **4 units** from your current inventory count.
+3.  Log the transaction in your specific software (e.g., Excel, Shopify, custom POS).
+
+Would you like me to calculate the total revenue if you provide the price per liter?",English
+Chai Patti bech do.,"{""action"": ""clarify"", ""product"": ""Chai Patti 250g"", ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Chai Patti 250g ke kitne packet bechne hain? Quantity batao.""}",,"Main ek AI hun, isliye main aapke liye **chai patti (tea leaves) bech nahi sakta**. Mere paas koi physical dukaan ya stock nahi hai.
+
+Lekin, agar aap chai patti **bechna chahte hain** ya **khareedna chahte hain**, toh main aapko kuch madadgar tips de sakta hun:
+
+**Agar aap Chai Patti Bechna Chahte Hain:**
+1.  **Online Platforms:** Amazon, Flipkart, ya Meesho par seller account bana kar apna product list kar sakte hain.
+2.  **Social Media:** Instagram ya Facebook par ek page banakar local customers tak pahunch sakte hain.
+3.  **Local Market:** Apne nazdeeki kirana stores, chai ki dukanon, ya supermarkets se sampark karke wholesale supply de sakte hain.
+4.  **Quality & Packaging:** Apni chai ki quality aur attractive packaging par dhyan dein taaki customers attract hon.
+
+**Agar aap Chai Patti Khareedna Chahte Hain:**
+1.  **Local Market:** Apne nazdeeki sabzi mandi ya wholesale market mein sabse sasti aur taazi chai patti mil jayegi.
+2.  **Online:** Amazon ya BigBasket se branded tea (jaise Tata Tea, Brooke Bond, Wagh Bakri) order kar sakte hain.
+3.  **Specialty Stores:** Agar aapko premium ya organic chai chahiye, toh specialty tea stores ya websites (jaise TeaBox, Vahdam) check kar sakte hain.
+
+Kya aap chai ka business shuru karne ke baare mein kuch specific jaanna chahte hain?",Hinglish
+Add 15 units to Refined Oil 1L.,"{""action"": ""restock_product"", ""product"": ""Refined Oil 1L"", ""quantity"": 15, ""requires_confirmation"": true, ""reply"": ""Add 15 units to Refined Oil 1L and increase its stock by 15. Please confirm.""}",,"I cannot directly update your inventory, database, or spreadsheet as I don't have access to your specific systems.
+
+However, if you are looking for the **calculation** or the **command syntax** to do this yourself, here are a few ways to handle it:
+
+### 1. The Calculation
+If your current stock is $X$:
+$$ \text{New Stock} = X + 15 $$
+
+*Example:* If you currently have **50 units**, the new total will be **65 units**.
+
+### 2. SQL Update Command
+If you are updating a database table named `inventory`:
+```sql
+UPDATE inventory
+SET quantity = quantity + 15
+WHERE item_name = 'Refined Oil 1L';
+```
+
+### 3. Excel / Spreadsheet Formula
+If cell **B2** contains the current amount of ""Refined Oil 1L"":
+*   **Formula:** `=B2 + 15`
+*   **Action:** Replace the value in B2 with the result, or use a helper column.
+
+### 4. Python Script Snippet
+If you are managing this via code:
+```python
+inventory = {""Refined Oil 1L"": 50} # Example current stock
+item = ""Refined Oil 1L""
+add_amount = 15
+
+if item in inventory:
+    inventory[item] += add_amount
+    print(f""Updated {item}: {inventory[item]} units"")
+```
+
+If you provide your **current stock level**, I can calculate the exact new total for you immediately.",English
+Show me the products that have already expired.,"{""action"": ""check_expired"", ""product"": null, ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Checking which products have already expired. These are not counted as expiring soon.""}",,"I don't have access to your specific inventory, database, or product list, so I cannot show you which items have expired in your system.
+
+To find this information, you can:
+1. **Check your inventory management software** (e.g., SAP, Oracle, QuickBooks) and filter by ""Expiration Date"" < Today's Date.
+2. **Review physical stock** by checking date labels on packaging.
+3. **Query your database** directly if you have technical access (e.g., `SELECT * FROM products WHERE expiration_date < CURRENT_DATE`).
+
+If you provide a sample dataset or describe your system, I can help you write a specific query or create a checklist to identify expired items!",English
+Bill 1 Basmati Rice 1kg.,"{""action"": ""record_sale"", ""product"": ""Basmati Rice 1kg"", ""quantity"": 1, ""requires_confirmation"": true, ""reply"": ""Record a sale of 1 x Basmati Rice 1kg and reduce stock by 1. Please confirm.""}",,"It looks like you are listing an item for a bill or receipt: **1 kg of Basmati Rice**.
+
+However, to generate a complete bill or calculate the total, I need a bit more information:
+
+1.  **Price per kg**: How much does 1 kg of this Basmati Rice cost?
+2.  **Quantity**: Is it just **1** packet of 1kg, or do you need multiple packets? (Your input says ""Bill 1"", which might mean 1 unit, but clarifying helps).
+3.  **Taxes**: Do you need to include sales tax or VAT? If so, what is the rate?
+4.  **Other Items**: Are there other items on this bill?
+
+**Example Calculation (Hypothetical):**
+*If the price is $5.00 per kg and there is no tax:*
+*   Item: Basmati Rice (1 kg)
+*   Unit Price: $5.00
+*   Quantity: 1
+*   **Total: $5.00**
+
+Please provide the missing details if you'd like me to format a full receipt or calculate the final total for you!",English
+Doodh Biscuit Pack ki expiry kab thi?,"{""action"": ""check_product_expiry"", ""product"": ""Doodh Biscuit Pack"", ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Doodh Biscuit Pack ki expiry date check kar raha hoon.""}",,"पतंजलि दूध बिस्कुट पैक की एक्सपायरी डेट पैक के बैच के आधार पर अलग-अलग होती है, क्योंकि यह उत्पादन तिथि से निर्धारित होती है। सामान्य तौर पर, इन बिस्कुटों की शेल्फ लाइफ **6 महीने (180 दिन)** होती है।
+
+चूंकि आज 12 दिसंबर 2026 है, इसलिए:
+*   यदि आपके पास हाल ही में बना बैच है, तो वह आमतौर पर **जून 2027** तक अच्छा रहेगा।
+*   कुछ विशिष्ट पैकों (जैसे 255 ग्राम वाले) पर **17 फरवरी 2027** तक की एक्सपायरी देखी गई है।
+
+सटीक जानकारी के लिए आपको अपने पैक के ऊपर छपी **निर्माण तिथि (Manufacturing Date)** या **बेस्ट बिफोर डेट (Best Before Date)** की जांच करनी चाहिए, क्योंकि यह हर बैच के लिए अलग प्रिंट होती है।",Hinglish
+Which items are low on stock?,"{""action"": ""check_low_stock"", ""product"": null, ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Checking which products are at or below their reorder level.""}",,"I don't have access to your specific inventory data, warehouse systems, or real-time stock levels. To determine which items are low on stock, you would typically need to:
+
+1.  **Check your Inventory Management System (IMS):** Look for items flagged with ""Low Stock"" warnings or those where the current quantity is below the defined **reorder point**.
+2.  **Review Recent Reports:** Generate a ""Stock Status"" or ""Inventory Valuation"" report from your ERP or POS software.
+3.  **Physical Count:** Perform a cycle count on specific categories if digital records are outdated.
+
+If you can provide a list of items along with their current quantities and reorder thresholds, I can help you analyze that data and identify exactly which items need restocking!",English
+Sell one packet.,"{""action"": ""clarify"", ""product"": null, ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Which product should I bill? The shop has 8 demo products, for example Ghar Ka Atta 5kg or Chai Patti 250g.""}",,"I can't directly sell products or process transactions since I'm an AI assistant. However, I can help you:
+
+1. Draft a sales message for your packet
+2. Create a product description
+3. Suggest pricing strategies
+4. Recommend sales platforms (e.g., eBay, Shopify, Etsy)
+5. Generate marketing materials
+
+What type of packet are you looking to sell? (e.g., seeds, snacks, software, documents) Let me know your needs and I'll provide tailored assistance!",English
+Refined Oil 1L ka ek bottle sale hua hai.,"{""action"": ""record_sale"", ""product"": ""Refined Oil 1L"", ""quantity"": 1, ""requires_confirmation"": true, ""reply"": ""Refined Oil 1L ka 1 bottle sale record karke stock 1 kam kar doon? Confirm karo.""}",,"Yeh sun kar achha laga ki **1L Refined Oil** ka bottle bik gaya hai! 🎉
+
+Agar aap is transaction ko record karna chahte hain ya isse judi koi aur jaankari chahiye, toh bataiye. Main in cheezon mein madad kar sakta hoon:
+
+*   **Bill/Invoice generate karna:** Customer ka naam, price, aur date ke saath.
+*   **Inventory update karna:** Stock kam karne ke liye.
+*   **Profit calculation:** Agar aapne cost price aur selling price bataya, toh main munafa (profit) nikal kar de sakta hoon.
+*   **Next steps:** Kya abhi aur stock order karna hai ya koi specific report banani hai?
+
+Bas thodi aur details dein, main turant help kar dunga.",Hinglish
+Doodh bech do.,"{""action"": ""clarify"", ""product"": null, ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Doodh se aapka matlab 'Dukaan Fresh Milk 1L' hai ya 'Doodh Biscuit Pack'? Aur kitne packet bechne hain?""}",,"Main ek AI hoon, isliye main aapko **asli doodh (milk)** bech nahi sakta. Main sirf digital jaankari aur madad de sakta hoon.
+
+Lekin agar aapko doodh khareedne ke liye madad chahiye, toh main ye kar sakta hoon:
+
+1.  **Online Order:** Main aapko bata sakta hoon ki aap **Blinkit, Zepto, Swiggy Instamart**, ya **BigBasket** jaise apps se turant doodh order kar sakte hain.
+2.  **Local Delivery:** Agar aap mujhe apna **shehar ya area** batayenge, toh main wahan ke mashhoor local dairy brands (jaise Amul, Mother Dairy, Verka, etc.) ke contact number dhundhne mein madad kar sakta hoon.
+3.  **Recipe:** Agar aapke paas doodh hai aur aap usse kuch banana chahte hain, toh main aapko badhiya recipes (jaise Chai, Doodh Patti, Kheer, ya Paneer) bata sakta hoon.
+
+Bataiye, main aapki kaise madad karoon?",Hinglish
+मीठा शुगर 1 किलो का एक पैकेट बिक गया।,"{""action"": ""record_sale"", ""product"": ""Meetha Sugar 1kg"", ""quantity"": 1, ""requires_confirmation"": true, ""reply"": ""मीठा शुगर 1kg का 1 पैकेट बिका दर्ज करूँ और स्टॉक 1 कम करूँ? कृपया पुष्टि करें।""}",,"यह सुनकर अच्छा लगा कि आपका 1 किलो मीठा शुगर (चीनी) का पैकेट बिक गया!
+
+अगर आप इससे जुड़ी कोई और जानकारी चाहते हैं, जैसे कि:
+*   बिक्री का रिकॉर्ड कैसे रखें?
+*   अगले स्टॉक की योजना कैसे बनाएं?
+*   या फिर इस बिक्री पर मुनाफे का हिसाब लगाना है?
+
+तो बताइए, मैं आपकी कैसे मदद कर सकता हूँ।",Hindi
+आटा स्टॉक में डाल दो।,"{""action"": ""clarify"", ""product"": ""Ghar Ka Atta 5kg"", ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Ghar Ka Atta 5kg के कितने पैकेट स्टॉक में जोड़ूँ? कृपया संख्या बताएँ।""}",,"मैं एक आर्टिफिशियल इंटेलिजेंस हूँ, इसलिए मैं सीधे तौर पर आपके पैसे शेयर बाजार (Stock Market) में निवेश नहीं कर सकता। शेयर बाजार में निवेश करने के लिए आपको अपने स्वयं के **डिमैट अकाउंट (Demat Account)** और **ट्रेडिंग अकाउंट** की आवश्यकता होती है, जो आपको किसी रजिस्टर्ड स्टॉक ब्रोकर (जैसे Zerodha, Groww, Angel One, Upstox आदि) के माध्यम से खोलना होगा।
+
+हालाँकि, अगर आप ""आटा"" (Atta) या इससे जुड़ी कंपनियों में निवेश करना चाहते हैं, तो मैं आपको कुछ महत्वपूर्ण जानकारी दे सकता हूँ जिससे आप अपना निर्णय बेहतर ढंग से ले सकें:
+
+1.  **सीधा आटा खरीदना संभव नहीं है:** शेयर बाजार में आप सीधे ""आटा"" (कच्चा माल) नहीं खरीद सकते। आप केवल उन **कंपनियों के शेयर** खरीद सकते हैं जो आटा बनाती हैं, पैकेट करती हैं या खाद्य प्रसंस्करण (Food Processing) का काम करती हैं।
+2.  **संबंधित सेक्टर:** आपको **FMCG (Fast Moving Consumer Goods)** या **Agro-processing** सेक्टर में दिखने वाली कंपनियों को देखना होगा। भारत में कुछ प्रमुख कंपनियाँ जो आटा और संबंधित उत्पाद बेचती हैं, उनमें शामिल हो सकते हैं:
+    *   **ITC Ltd:** (आटा ब्रांड: Aashirvaad)
+    *   **Adani Wilmar Ltd:** (आटा ब्रांड: Fortune)
+    *   **Britannia Industries**
+    *   **Patanjali Foods** (पूर्व में Ruchi Soya)
+    *   **Vadilal Industries** (कुछ उत्पादों में)
+3.  **निवेश कैसे करें:**
+    *   सबसे पहले एक स्टॉक ब्रोकर के साथ अपना डीमैट अकाउंट खोलें।
+    *   ब्रोकर के ऐप या वेबसाइट पर लॉग इन करें।
+    *   ऊपर दी गई कंपनियों में से किसी एक का नाम सर्च करें।
+    *   उचित मात्रा (Quantity) और कीमत (Price) डालकर ""Buy"" ऑर्डर दें।
+
+**जरूरी सलाह:**
+शेयर बाजार में निवेश करने से पहले अपनी खुद की रिसर्च करें या किसी योग्य **वित्तीय सलाहकार (Financial Advisor)** से बात करें। बाजार जोखिमों के अधीन है और पिछला प्रदर्शन भविष्य के रिटर्न की गारंटी नहीं है।
+
+क्या आप इनमें से किसी विशेष कंपनी के बारे में अधिक जानकारी चाहते हैं?",Hindi
+How much Chai Patti 250g is left?,"{""action"": ""check_stock"", ""product"": ""Chai Patti 250g"", ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Checking the current stock of Chai Patti 250g.""}",,"Based on the latest available information, here is the stock status for various 250g Chai Patti options:
+
+*   **Pure Lakdi Ghani (Assam Chai Patti):** Currently listed as **in stock**.
+*   **Simbhaoli Tea Chai Patti:** Currently listed as **in stock**.
+*   **Premium Mamri Chai Patti:** Currently listed as **in stock**.
+*   **Brooke Bond Taaza Tea Leaf:** Available for order, though specific delivery depends on your location.
+*   **Online Quality Store Chai Patti:** Listed for sale, implying availability.
+
+While exact inventory counts (e.g., number of units remaining) are not publicly displayed, all major brands and sellers searched currently have the 250g packs available for purchase.",English
+Low stock items dikhao.,"{""action"": ""check_low_stock"", ""product"": null, ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Low stock items ki list dikha raha hoon.""}",,"Low stock items ko identify karne ke liye, aapko apne inventory management system mein pehle se **reorder levels** ya **minimum quantity** set karni hogi. Bina in settings ke, system ye nahi bata payega ki kaun sa item kam ho raha hai.
+
+Zyadatar systems (jaise Zoho, Wasp, Sortly, aur Cin7) mein ye process kuch is tarah kaam karta hai:
+
+1.  **Settings Configure Karein:** Sabse pehle ensure karein ki har item ke liye ek ""Reorder Level"" ya ""Min Level"" define kiya gaya ho. Sirf wo hi items low stock list mein dikhenge jinke liye ye limit set ho.
+2.  **Report ya Dashboard Check Karein:**
+    *   **Dashboard:** Zoho Inventory jaise tools mein dashboard par hi low stock items ki count dikhai deti hai.
+    *   **Dedicated List/Report:** Wasp Inventory mein ""Item"" menu ke under ""View Low Stock Items"" ka option hota hai. Sortly aur Cin7 Core mein ""Reports"" section ke under ""Low Stock Report"" milta hai.
+    *   **Filters:** Aap items ki list mein filters laga kar bhi wo products dekh sakte hain jinka current stock unki set ki gayi minimum limit se kam hai.
+3.  **Action Lein:** Ye reports aapko batate hain ki kitna stock bacha hai, kitna order karna hai, aur kuch systems (jaise Wasp) mein wahi se seedha purchase order create karne ka option bhi hota hai.
+
+**Zaroori Note:** Agar aap **Shopify** ke sath **Stocky** app use kar rahe hain, to dhyan dein ki Stocky ko **31 August 2026** ke baad band kar diya gaya hai. Isliye, ab aapko Shopify ke native inventory management features par shift hona chahiye jo low stock alerts aur reordering ke liye similar functionality provide karte hain.
+
+Short mein: Apne system ke ""Reports"" ya ""Items"" section mein jayein, wahan low stock filter lagayein, aur un items ki list dekhein jinka stock aapki define ki gayi limit se neeche gir gaya ho.",Hinglish
+When does Namkeen Mix 200g expire?,"{""action"": ""check_product_expiry"", ""product"": ""Namkeen Mix 200g"", ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Checking the expiry date of Namkeen Mix 200g.""}",,"The expiration date for a 200g Namkeen Mix varies depending on the specific brand and flavor, as there is no single universal date for all products. Based on current product listings:
+
+*   **Haldiram's Bombay Mix** has a best-before date of **December 19, 2026**. Given today's date is December 12, 2026, this product will expire in one week.
+*   **Haldiram's Kashmiri Mixture** is listed with an expiration date of **March 23, 2027**.
+*   **Haldiram's Gujarati Mix** has a best-before date of **May 2, 2027**.
+*   **Vikyom Namkeen Mix** does not list a fixed calendar date; instead, it has a shelf life of **6 months from the packaging date**. Once opened, it is recommended to consume it within 3–4 weeks for optimal freshness.
+*   **Parle Namkeen Hot N Spicy Mix** listings currently do not provide a specific expiration date.
+
+To ensure safety and quality, always check the specific ""best before"" or ""use by"" date printed on the package you purchase, as manufacturing dates differ between batches.",English
+कौन सा सामान खत्म होने वाला है?,"{""action"": ""check_low_stock"", ""product"": null, ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""कौन से प्रोडक्ट रीऑर्डर लेवल पर या उससे नीचे हैं, देख रहा हूँ।""}",,"आपके प्रश्न का उत्तर देने के लिए मुझे यह जानने की आवश्यकता है कि आप **किस संदर्भ** (context) में पूछ रहे हैं, क्योंकि ""सामान खत्म होने"" का मतलब अलग-अलग स्थितियों में अलग हो सकता है:
+
+1.  **किसी दुकान या वेबसाइट पर:** यदि आप किसी ऑनलाइन शॉपिंग साइट (जैसे Amazon, Flipkart) या सुपरमार्केट की बात कर रहे हैं, तो कृपया उस **आइटम का नाम** या **वेबसाइट का नाम** बताएं। बिना इस जानकारी के मैं यह नहीं बता सकता कि क्या आउट ऑफ स्टॉक (out of stock) है।
+2.  **पर्यावरण या प्राकृतिक संसाधन:** यदि आपका सवाल पृथ्वी के संसाधनों के बारे में है, तो वैज्ञानिकों के अनुसार कुछ संसाधन तेजी से खत्म हो रहे हैं, जैसे:
+    *   **जीवाश्म ईंधन (Fossil Fuels):** पेट्रोलियम, कोयला और प्राकृतिक गैस।
+    *   **मीठा पानी (Fresh Water):** कई क्षेत्रों में भूजल का स्तर गिर रहा है।
+    *   **जैव विविधता (Biodiversity):** कई प्रजातियां विलुप्त होने की कगार पर हैं।
+    *   **रेयर अर्थ मेटल्स (Rare Earth Metals):** जो इलेक्ट्रॉनिक्स बनाने में उपयोग होते हैं।
+3.  **किसी खेल या पहेली में:** यदि यह किसी वीडियो गेम, पहेली, या रiddle का हिस्सा है, तो कृपया उस खेल या पहेली का विवरण दें।
+
+कृपया थोड़ा और विवरण दें ताकि मैं आपको सटीक जानकारी दे सकूं।",Hindi
+"Namkeen Mix 200g ke 8 packet godown se aa gaye, stock badhao.","{""action"": ""restock_product"", ""product"": ""Namkeen Mix 200g"", ""quantity"": 8, ""requires_confirmation"": true, ""reply"": ""Namkeen Mix 200g ka stock 8 badha doon? Confirm karo.""}",,"Samajh gaya! Godown se **Namkeen Mix (200g)** ke **8 packet** aa gaye hain.
+
+Stock update karne ke liye, mujhe ye bataiye ki **pehle (opening stock)** kitne packet the?
+
+Jaise hi aap purana stock batayenge, main turant **naya total stock** calculate kar dunga.
+
+*(Example: Agar pehle 12 packet the, toh ab total 12 + 8 = **20 packet** ho jayenge.)*",Hinglish
+बासमती चावल 1 किलो कितना बचा है?,"{""action"": ""check_stock"", ""product"": ""Basmati Rice 1kg"", ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""बासमती चावल 1 किलो का मौजूदा स्टॉक देख रहा हूँ।""}",,"बाज़ार में उपलब्ध विभिन्न प्रमुख ब्रांडों के अनुसार, 1 किलो बासमती चावल की कीमत लगभग **₹125 से ₹180** के बीच है। विशिष्ट ब्रांड्स की वर्तमान कीमतें इस प्रकार हैं:
+
+*   **डीमार्ट प्रीमिया (DMart Premia):** यह सबसे किफायती विकल्प प्रतीत होता है, जिसकी कीमत **₹125** है (एमआरपी ₹164 से कम होकर)।
+*   **इंडिया गेट प्रीमियम डिलाइट (India Gate Premium Delight):** इसकी कीमत लगभग **₹137 - ₹139** के आसपास है।
+*   **इंडिया गेट दुबार (India Gate Dubar):** इसकी कीमत लगभग **₹144** है।
+*   **कोहिनूर सुपर वैल्यू (Kohinoor Super Value):** यह लगभग **₹165 - ₹169** में उपलब्ध है।
+*   **गैलेक्सी एक्स्ट्रा लॉन्ग ग्रेन (Galaxy Extra Long Grain):** इसकी कीमत लगभग **₹180** दर्ज की गई है।
+
+कीमतें ऑनलाइन प्लेटफॉर्म, चल रही छूट और आपके स्थान के आधार पर थोड़ी भिन्न हो सकती हैं। सबसे अच्छा सौदा पाने के लिए खरीदारी से पहले विभिन्न स्टोर्स की तुलना करना उचित रहेगा।",Hindi
+बासमती चावल 1 किलो के 6 पैकेट स्टॉक में जोड़ दो।,"{""action"": ""restock_product"", ""product"": ""Basmati Rice 1kg"", ""quantity"": 6, ""requires_confirmation"": true, ""reply"": ""बासमती चावल 1 किलो के 6 पैकेट स्टॉक में जोड़ूँ? कृपया पुष्टि करें।""}",,"ठीक है, मैंने आपके स्टॉक में **बासमती चावल (1 किलो के 6 पैकेट)** जोड़ दिए हैं।
+
+अगर आप इसे किसी रजिस्टर या सॉफ्टवेयर में एंट्री कर रहे हैं, तो विवरण इस प्रकार होगा:
+
+*   **आइटम:** बासमती चावल
+*   **पैकेट साइज:** 1 किलो
+*   **मात्रा (Quantity):** 6 पैकेट
+*   **कुल वजन:** 6 किलो
+
+क्या आप इनकी कीमत भी दर्ज करना चाहते हैं या स्टॉक की कोई और आइटम जोड़नी है?",Hindi
+What is expiring in the next 7 days?,"{""action"": ""check_expiring_soon"", ""product"": null, ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Checking which products expire today or in the next 7 days.""}",,"Based on the current date of December 12, 2026, here is a summary of critical expirations and deadlines occurring over the next seven days (through December 19, 2026):
+
+### **Digital Security & Account Access**
+*   **SSL Certificates:** Numerous major websites have SSL certificates marked as **Critical** for expiration between December 13 and 19. Notable domains include:
+    *   **Dec 13:** pik.ru
+    *   **Dec 14:** deccanherald.com, brightree.net
+    *   **Dec 15:** climatempo.com.br
+    *   **Dec 16:** lsgkerala.gov.in, pomponik.pl, taboolanews.com
+    *   **Dec 17:** mobiledokan.com, hud.gov, haberturk.com, kniga-online.com
+    *   **Dec 18:** measureadv.com, tff.org, agora.io, tnaflix.com, imagefap.com, health.mil, talkie-ai.com
+    *   **Dec 19:** A massive cluster of Meta-owned properties including **facebook.com, instagram.com, whatsapp.com, threads.com, messenger.com, oculus.com**, and meta.ai, alongside ovo.id, bookmyshow.com, and lenovomm.com.
+*   **CARM Portal Accounts:** Individual user accounts for the CARM Client Portal that have been inactive for 180 consecutive days will be **automatically deactivated** starting December 19. Users must log in by December 18 to retain access.
+
+### **Financial Markets & Securities**
+*   **ASX Options & Warrants:** The Australian Securities Exchange (ASX) sees a high volume of expiries, with 126 securities lapsing from December 11 onward. Key dates include:
+    *   **Dec 12:** GIB Mining, Scorpion Minerals, and Tusker Minerals options.
+    *   **Dec 13–19:** Expiries for companies including Aland Equity Group, Elsight, 88 Energy, Cooper Metals, SPC Global Holdings, Altitude Minerals, Kaiser Reef, Silex Systems, Alterity Therapeutics, and Mithril Silver and Gold.
+*   **Indian Market Derivatives:**
+    *   **Dec 15:** NIFTY weekly options expire.
+    *   **Dec 17:** SENSEX weekly options expire.
+
+### **Regulatory & Public Comment Deadlines**
+Several U.S. federal rules and proposed regulations have public comment deadlines closing this week:
+*   **Dec 14:** Deadlines for CBP (rail traveler information), EPA (Alaska UIC primacy), NOAA (South Atlantic fisheries), Forest Service (rangeland management), and CFTC (crypto asset rules).
+*   **Dec 15:** CMS Medicare proposal related to the Consolidated Appropriations Act, 2026.
+*   **Dec 16:** EPA oil and gas climate reconsideration, National Park Service hunting rules, and VA grant programs.
+*   **Dec 17:** NRC reactor safeguards, VA life-insurance premiums, and SBA SBIC leverage availability.
+*   **Dec 18:** EPA oil and gas climate review extension, NPS off-road vehicle rules, CPSC button-cell battery safety standards, and NOAA marine-mammal rules for the Mariana Islands.",English
+Koi expired product hai kya?,"{""action"": ""check_expired"", ""product"": null, ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Expired products check kar raha hoon.""}",,"December 2026 ki jaankari ke mutabiq, abhi tak kisi product ko specifically ""expired"" hone ki wajah se recall kiya gaya hai, aisa directly mention nahi kiya gaya hai. Lekin, kuch products mein **Salmonella** naamak khatarnaak bacteria paaye jaane ki wajah se unhe turant istemal karna band karne aur phenk dene (discard) ki salah di gayi hai, jo ki expiry ya contamination se judi gambhir samasya ho sakti hai.
+
+Specifically ye products shamil hain:
+
+*   **Iyasa Holistics Organic Neem Leaf Powder:** Iske lot number 25247 (8 oz) mein Salmonella paya gaya hai. Ise consume na karein aur phenk dein ya refund ke liye return karein.
+*   **Nuwati Herbals Toxaway Tea:** Batch number 261502 mein bhi Salmonella hone ka shak hai. Iska istemal turant band karein aur ise discard kar dein.
+
+Inke alawa, kuch food products mein undeclared allergens (jaise peanuts) ya doosre contamination ke khatre bhi report kiye gaye hain, lekin upar diye gaye do products mein bacterial contamination ki pushti hui hai jise health ke liye bahut khatarnaak maana gaya hai. Agar aapke paas ye items hain, toh unhe turant dispose karna sabse surakshit vikalp hai.",Hinglish
+Kitna stock bacha hai Meetha Sugar 1kg ka?,"{""action"": ""check_stock"", ""product"": ""Meetha Sugar 1kg"", ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""Meetha Sugar 1kg ka current stock check kar raha hoon.""}",,"मिठाई शुगर (Meetha Sugar) 1 किलो के पैक की उपलब्धता अलग-अलग ब्रांड्स और प्लेटफॉर्म के अनुसार इस प्रकार है:
+
+*   **मधुर मिठाई शुगर (Madhur Meetha Sugar):** यह 1 किलो के पैक में **स्टॉक में उपलब्ध** है। इसे आप लगभग ₹78 में खरीद सकते हैं। यह सल्फर-मुक्त और हाइजेनिक प्रोसेस्ड है।
+*   **मीठी दास्तां धागा मिश्री (Meethi Dastaan Dhaga Mishri):** यह 1 किलो का पैक **स्टॉक में मौजूद** है और इसकी कीमत ₹235 है।
+*   **शुद्ध देसी शक्कर (Shuddh Desi Shakkar):** यह पारंपरिक शुगर का 1 किलो का पैक भी **स्टॉक में उपलब्ध** है, जिसकी कीमत ₹383 है।
+*   **मीठी दास्तां देसी बूरा (Meethi Dastaan Desi Boora):** इस ब्रांड के 1 किलो पैक के लिए वर्तमान में कोई स्पष्ट स्टॉक जानकारी उपलब्ध नहीं है।
+*   **मधुर रिफाइंड शुगर (Madhur Refined Sugar):** यह 1 किलो के पैक में स्टॉक में है (कीमत लगभग ₹50-52), हालांकि लिस्टिंग में विशेष रूप से ""मिठाई शुगर"" होने की पुष्टि नहीं की गई है।
+
+संक्षेप में, यदि आप विशेष रूप से ""मधुर मिठाई शुगर"" की बात कर रहे हैं, तो वह वर्तमान में खरीदने के लिए उपलब्ध है।",Hinglish
+"Sugar 20 kilo aur aa gaya, stock mein add kar do.","{""action"": ""restock_product"", ""product"": ""Meetha Sugar 1kg"", ""quantity"": 20, ""requires_confirmation"": true, ""reply"": ""Meetha Sugar 1kg ka stock 20 badha doon? Please confirm karo.""}",,"Theek hai, maine note kar liya hai. 📝
+
+**Stock Update:**
+*   **Item:** Sugar (Cheeni)
+*   **Quantity Added:** +20 Kilo
+*   **Status:** Stock mein add kar diya gaya hai. ✅
+
+Kya aapko current total stock check karna hai ya kuch aur add karna hai?",Hinglish
+1 kilo wala 2 packet bech do.,"{""action"": ""clarify"", ""product"": null, ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""'1 kilo wala' se aapka matlab 'Meetha Sugar 1kg' hai ya 'Basmati Rice 1kg'? Confirm karo.""}",,"Maaf kijiye, main ek AI assistant hoon aur **koi bhi cheez bech nahi sakta**. Mere paas na toh dukaan hai aur na hi koi physical saman.
+
+Agar aapko kisi specific cheez (jaise chawal, aata, sugar, ya kuch aur) ke **daam (price)** jaanne hain ya uske baare mein jaankari chahiye, toh bataiye, main wo details dhundhne mein aapki madad kar sakta hoon!
+
+Aap kis cheez ke 2 packet dhundh rahe hain?",Hinglish
+Chai Patti ke 3 packet bech do.,"{""action"": ""record_sale"", ""product"": ""Chai Patti 250g"", ""quantity"": 3, ""requires_confirmation"": true, ""reply"": ""Chai Patti 250g ke 3 packet ki sale record karke stock 3 kam kar doon? Please confirm karo.""}",,"Main ek AI hoon, isliye main aapke liye chai patti ke packet bech nahi sakta ya deliver nahi kar sakta. Main virtual duniya mein rehta hoon aur mere paas koi physical samaan nahi hai.
+
+Lekin agar aapko chai patti khareedni hai, toh aap ye kar sakte hain:
+1.  **Online Order:** Amazon, Flipkart, Blinkit, ya Zepto jaise apps se order kar sakte hain.
+2.  **Local Store:** Apne nazdeeki kirana store ya supermarket se le sakte hain.
+
+Agar aapko chai banane ki **best recipe**, alag-alag brands ke baare mein jaankari, ya chai se judi koi aur madad chahiye, toh bataiye! ☕",Hinglish
+दो पैकेट चाय पत्ती बेच दो।,"{""action"": ""record_sale"", ""product"": ""Chai Patti 250g"", ""quantity"": 2, ""requires_confirmation"": true, ""reply"": ""चाय पत्ती 250g के 2 पैकेट की बिक्री दर्ज करूँ और स्टॉक 2 कम करूँ? कृपया पुष्टि करें।""}",,"माफ़ कीजिए, लेकिन मैं एक कृत्रिम बुद्धिमत्ता (AI) हूँ, इसलिए मैं भौतिक वस्तुएं जैसे कि **चाय के पैकेट बेच नहीं सकता**। मेरे पास कोई दुकान या सामान नहीं है।
+
+हालाँकि, मैं आपकी इन तरीकों से मदद कर सकता हूँ:
+
+1.  **खरीदने में मदद:** अगर आप चाय खरीदना चाहते हैं, तो मैं आपको भारत में लोकप्रिय चाय के ब्रांड्स (जैसे ताज महल, ब्रुक बॉन्ड, टेटली आदि) के नाम बता सकता हूँ या ऑनलाइन खरीदने के लिए सुझाव दे सकता हूँ।
+2.  **बेचना सीखना:** अगर आप खुद चाय बेचना चाहते हैं, तो मैं आपको मार्केटिंग के टिप्स, कीमत तय करने के तरीके या छोटा व्यवसाय शुरू करने की योजना बनाने में मदद कर सकता हूँ।
+3.  **चाय की रेसिपी:** अगर आप अच्छी चाय बनाना चाहते हैं, तो मैं आपको स्वादिष्ट चाय बनाने की विधि बता सकता हूँ।
+
+बताइए, आप इनमें से किसमें रुचि रखते हैं?",Hindi
+Restock the milk.,"{""action"": ""clarify"", ""product"": ""Dukaan Fresh Milk 1L"", ""quantity"": null, ""requires_confirmation"": false, ""reply"": ""How many packs of Dukaan Fresh Milk 1L should I add to the stock?""}",,"As an AI, I can't physically restock your milk, but I can help you get it done! Here are a few options:
+
+*   **Add to a Shopping List**: Shall I add ""milk"" to your digital shopping list for your next trip to the store?
+*   **Order Delivery**: If you use services like Instacart, Amazon Fresh, or a local grocery delivery app, I can help you draft the order or find the link to their site.
+*   **Recipe Alternative**: If you're out of milk right now and need to cook or bake, I can suggest suitable substitutes (like almond milk, oat milk, or even water/butter combinations for baking).
+
+Let me know how you'd like to proceed! 🥛",English
+Restock Chai Patti 250g with 12 packs.,"{""action"": ""restock_product"", ""product"": ""Chai Patti 250g"", ""quantity"": 12, ""requires_confirmation"": true, ""reply"": ""Add 12 packs to Chai Patti 250g and increase its stock by 12. Please confirm.""}",,"Based on current market availability, finding a single pre-packaged unit containing exactly **12 packs of 250g Chai Patti** (totaling 3 kg) appears to be uncommon among standard retail listings. Most available options are sold as single 250g pouches or in smaller multipacks (such as packs of 4).
+
+To successfully restock with this specific quantity, you have the following optimal options:
+
+*   **Purchase Multiple Single Units:** Several brands, including **Rachna's Chai Patti** and **Online Quality Store**, offer high-quality 250g loose leaf blends sourced from Assam and Nilgiri. You can purchase 12 individual units of these to meet your requirement. Prices for these single 250g packs generally range between **₹150 and ₹199**.
+*   **Check Bulk/Wholesale Constraints:** While some wholesalers like **Haritima Food Products** list 250g packs at competitive rates (around ₹230), they often enforce high minimum order quantities (e.g., 50 packs), making a 12-pack order ineligible for their standard bulk pricing.
+*   **Alternative Multipack Configurations:** If you are open to different total weights, **Pure & Sure** offers a convenient multipack of four 250g units (1 kg total), though you would need to purchase three of these sets to exceed your 12-pack target. Note that some other brands, like **Prabhat Tea**, sell multipacks but utilize smaller 50g pouches rather than the 250g size you requested.
+
+**Recommendation:** To acquire exactly 12 packs of 250g tea immediately, the most reliable method is to add twelve 250g units of a preferred brand (such as Rachna's or Online Quality Store) to your cart from major online retailers.",English
