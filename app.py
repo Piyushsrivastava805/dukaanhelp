@@ -5,10 +5,12 @@ Run it with:  streamlit run app.py
 This file is the "screen": it only displays numbers and collects input.
 All the database work lives in demo_data.py.
 
-The page has three tabs:
-  1. Dashboard  - today's numbers, the 7-day chart, low stock, expiry
-  2. Inventory  - add, edit, and restock products
-  3. New sale   - build a cart, review the bill, confirm the sale
+The page has five tabs:
+  1. Dashboard       - today's numbers, the 7-day chart, low stock, expiry
+  2. Inventory       - add, edit, and restock products
+  3. New sale        - build a cart, review the bill, confirm the sale
+  4. Customer order  - a demo customer picks products, pickup or delivery
+  5. Orders (shop)   - accept, prepare, deliver, or cancel those orders
 """
 
 from datetime import date, timedelta
@@ -55,14 +57,21 @@ def show_flash(area):
 st.title("Dukaan Saathi - Shopkeeper Dashboard")
 
 st.warning(
-    "**Demo / sample data only.** This app uses fictional products and simulated "
-    "sales. You can now add and edit products, restock them, and record sample "
-    "sales, but no real shop, customer, order, or payment data is used anywhere. "
-    "No real money moves."
+    "**Demo / sample data only.** This app uses fictional products, simulated "
+    "sales, and fictional demo customer orders. You can add and edit products, "
+    "restock them, record sample sales, and move demo orders from Pending to "
+    "Delivered, but no real shop, customer, order, or payment data is used "
+    "anywhere. No real money moves and nothing is sent to a real customer."
 )
 
-tab_dashboard, tab_inventory, tab_billing = st.tabs(
-    ["📊 Dashboard", "📦 Inventory", "🧾 New sale (billing)"]
+tab_dashboard, tab_inventory, tab_billing, tab_order, tab_manage = st.tabs(
+    [
+        "📊 Dashboard",
+        "📦 Inventory",
+        "🧾 New sale (billing)",
+        "🛒 Customer order (demo)",
+        "📋 Orders (shop)",
+    ]
 )
 
 # ===========================================================================
@@ -447,11 +456,9 @@ with tab_inventory:
 with tab_billing:
     st.subheader("New sale (demo data)")
     st.caption(
-        "Pick products, review the bill, then confirm. Confirming records the sale and "
-        "reduces the stock. This is sample data - no real money moves."
-    )
-    st.caption(
-        "This first version checks stock only. It does not block expired products yet."
+        "Pick products, review the bill, then confirm. Confirming records the sale, "
+        "reduces the stock, and gives the bill one bill number that every line shares. "
+        "This is sample data - no real money moves."
     )
     show_flash("billing")
 
@@ -461,8 +468,16 @@ with tab_billing:
         st.session_state["cart"] = {}
     cart = st.session_state["cart"]
 
-    products = demo_data.get_all_products()
-    sellable = products[products["stock_qty"] > 0]
+    # Expired products are left out of the picker. record_sale() refuses them
+    # as well, so they cannot be sold by any route, not just this screen.
+    sellable = demo_data.get_sellable_products()
+    expired = demo_data.get_expired_items()
+    if not expired.empty:
+        st.warning(
+            "Not for sale because the expiry date has passed: "
+            + ", ".join(expired["name"])
+            + ". Clear them out of the stock in the Inventory tab."
+        )
 
     pick_col, bill_col = st.columns(2)
 
@@ -545,9 +560,10 @@ with tab_billing:
                 else:
                     st.session_state["cart"] = {}
                     st.session_state["flash_billing"] = (
-                        f"Sale recorded: {receipt['line_count']} item line(s) for "
-                        f"{money(receipt['total'])}. Stock was reduced, and each sale "
-                        f"saved the cost price it was sold at."
+                        f"Sale recorded as {demo_data.format_bill_no(receipt['bill_no'])}: "
+                        f"{receipt['line_count']} item line(s) for {money(receipt['total'])}. "
+                        f"Stock was reduced, and each sale line saved the cost price it "
+                        f"was sold at."
                     )
                     st.rerun()
 
@@ -566,19 +582,358 @@ with tab_billing:
         st.info("No sales recorded yet.")
     else:
         st.dataframe(
-            recent.rename(
-                columns={
-                    "sale_date": "Sale date",
-                    "name": "Product",
-                    "quantity": "Qty",
-                    "unit_price": "Price each (₹)",
-                    "unit_cost": "Cost each (₹)",
-                    "line_total": "Line total (₹)",
+            pd.DataFrame(
+                {
+                    "Bill no": recent["bill_no"].apply(demo_data.format_bill_no),
+                    "Sale date": recent["sale_date"],
+                    "Product": recent["name"],
+                    "Qty": recent["quantity"],
+                    "Price each (₹)": recent["unit_price"],
+                    "Cost each (₹)": recent["unit_cost"],
+                    "Line total (₹)": recent["line_total"],
                 }
             ),
             hide_index=True,
         )
         st.caption(
-            "Newest first. **Cost each** is the cost saved at the moment of that sale, "
+            "Newest first. **Bill no** is the same for every line of one bill. "
+            "**Cost each** is the cost saved at the moment of that sale, "
             "which is what keeps past estimated gross profit correct."
+        )
+
+# ===========================================================================
+# TAB 4 - customer order (the demo customer's side)
+# ===========================================================================
+with tab_order:
+    st.subheader("Customer order (demo data)")
+    st.caption(
+        "A fictional customer picks products, then chooses pickup or delivery. Placing "
+        "the order does **not** reduce the stock. The stock is only taken when the shop "
+        "accepts the order, in the Orders tab. No real customer details are used."
+    )
+    show_flash("order")
+
+    delivery_radius = demo_data.get_delivery_radius_km()
+
+    # The order cart is kept separate from the billing cart, so building an
+    # order never mixes with a counter bill.
+    if "order_cart" not in st.session_state:
+        st.session_state["order_cart"] = {}
+    order_cart = st.session_state["order_cart"]
+
+    order_products = demo_data.get_sellable_products()
+
+    order_pick_col, order_review_col = st.columns(2)
+
+    # -----------------------------------------------------------------------
+    # Step 1: the customer picks products
+    # -----------------------------------------------------------------------
+    with order_pick_col:
+        st.markdown("#### 1. Choose products")
+
+        if order_products.empty:
+            st.info(
+                "No product can be ordered right now. Restock something in the "
+                "Inventory tab first."
+            )
+        else:
+            order_labels = {
+                f"{row['name']} - {money(row['selling_price'])} each "
+                f"({row['stock_qty']} in stock)": row["id"]
+                for row in order_products.to_dict("records")
+            }
+            order_label = st.selectbox("Product", list(order_labels), key="order_product")
+            order_picked_id = order_labels[order_label]
+            order_picked = demo_data.get_product(order_picked_id)
+
+            order_already = order_cart.get(order_picked_id, 0)
+            order_available = order_picked["stock_qty"] - order_already
+
+            if order_available <= 0:
+                st.warning("All remaining stock of this product is already in the order.")
+            else:
+                order_quantity = st.number_input(
+                    f"Quantity (max {order_available})",
+                    min_value=1,
+                    max_value=order_available,
+                    value=1,
+                    step=1,
+                    key=f"order_qty_{order_picked_id}_{order_available}",
+                )
+                if st.button("Add to order"):
+                    order_cart[order_picked_id] = order_already + int(order_quantity)
+                    st.rerun()
+
+    # -----------------------------------------------------------------------
+    # Step 2: review the order, then pickup or delivery
+    # -----------------------------------------------------------------------
+    with order_review_col:
+        st.markdown("#### 2. Review and choose pickup or delivery")
+
+        if not order_cart:
+            st.info("The order is empty. Add a product on the left.")
+        else:
+            order_rows = []
+            order_total = 0.0
+            for product_id, quantity in order_cart.items():
+                product = demo_data.get_product(product_id)
+                if product is None:
+                    continue
+                line_total = quantity * product["selling_price"]
+                order_total += line_total
+                order_rows.append(
+                    {
+                        "Product": product["name"],
+                        "Qty": quantity,
+                        "Price each": money(product["selling_price"]),
+                        "Line total": money(line_total),
+                    }
+                )
+
+            st.dataframe(pd.DataFrame(order_rows), hide_index=True)
+            st.metric("Order total (demo)", money(order_total))
+
+            fulfilment = st.radio(
+                "How would you like your order?",
+                ["Pickup", "Delivery"],
+                horizontal=True,
+                key="order_fulfilment",
+            )
+
+            distance_km = None
+            can_deliver = True
+
+            if fulfilment == "Delivery":
+                # No maps and no GPS: the distance is simply typed in by hand.
+                distance_km = st.number_input(
+                    f"Approximate distance from the shop in km "
+                    f"(delivery radius {delivery_radius:g} km)",
+                    min_value=0.1,
+                    max_value=100.0,
+                    value=1.0,
+                    step=0.5,
+                    key="order_distance",
+                )
+                if distance_km > delivery_radius:
+                    can_deliver = False
+                    st.error(
+                        f"About {distance_km:g} km is outside the {delivery_radius:g} km "
+                        f"delivery radius, so delivery is not available at this address. "
+                        f"Please choose pickup instead."
+                    )
+                else:
+                    st.success(
+                        f"Within the {delivery_radius:g} km delivery radius."
+                    )
+            else:
+                st.caption(
+                    "Pickup: the customer collects the order from the shop, so no "
+                    "distance is needed."
+                )
+
+            place_col, clear_order_col = st.columns(2)
+
+            if place_col.button(
+                "Place order", type="primary", disabled=not can_deliver
+            ):
+                try:
+                    summary = demo_data.create_order(
+                        order_cart, fulfilment, distance_km
+                    )
+                except ValueError as error:
+                    st.error(str(error))
+                else:
+                    st.session_state["order_cart"] = {}
+                    st.session_state["flash_order"] = (
+                        f"Order {summary['order_no']} placed ({summary['fulfilment']}) for "
+                        f"{money(summary['total'])}. It is **Pending** - no stock has been "
+                        f"taken yet. Accept it in the Orders tab."
+                    )
+                    st.rerun()
+
+            if clear_order_col.button("Clear order"):
+                st.session_state["order_cart"] = {}
+                st.rerun()
+
+# ===========================================================================
+# TAB 5 - orders (the shopkeeper's side)
+# ===========================================================================
+with tab_manage:
+    st.subheader("Orders (shop view, demo data)")
+    st.caption(
+        "Accept an order to take its stock, then move it along until it is delivered. "
+        "Delivering records the sale exactly once. Cancelling before delivery gives the "
+        "stock back. All orders here are fictional demo orders."
+    )
+    show_flash("manage")
+
+    # -----------------------------------------------------------------------
+    # The delivery radius is a shop setting, saved in the database
+    # -----------------------------------------------------------------------
+    with st.expander("Delivery radius setting"):
+        st.caption(
+            "The demo customer can only choose delivery when the approximate distance "
+            "is within this radius. Beyond it, only pickup is offered. The distance is "
+            "typed in by hand - there are no maps and no GPS."
+        )
+        new_radius = st.number_input(
+            "Delivery radius (km)",
+            min_value=0.5,
+            max_value=20.0,
+            value=float(demo_data.get_delivery_radius_km()),
+            step=0.5,
+            key="radius_setting",
+        )
+        if st.button("Save delivery radius"):
+            try:
+                demo_data.set_delivery_radius_km(new_radius)
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                st.session_state["flash_manage"] = (
+                    f"Delivery radius is now {new_radius:g} km."
+                )
+                st.rerun()
+
+    orders = demo_data.get_orders()
+
+    if orders.empty:
+        st.info("No orders yet. Place a demo order in the 'Customer order (demo)' tab.")
+    else:
+        status_counts = orders["status"].value_counts()
+        st.caption(
+            " | ".join(
+                f"{status}: {int(status_counts.get(status, 0))}"
+                for status in demo_data.ORDER_STATUSES
+            )
+        )
+
+        shown_statuses = st.multiselect(
+            "Show orders with these statuses",
+            demo_data.ORDER_STATUSES,
+            default=demo_data.ORDER_STATUSES,
+            key="order_status_filter",
+        )
+        visible_orders = orders[orders["status"].isin(shown_statuses)]
+
+        if visible_orders.empty:
+            st.info("No orders match that filter.")
+        else:
+            st.dataframe(
+                pd.DataFrame(
+                    {
+                        "Order": visible_orders["id"].apply(demo_data.format_order_no),
+                        "Placed": visible_orders["order_date"],
+                        "Customer": visible_orders["customer_name"],
+                        "Pickup / delivery": visible_orders["fulfilment"],
+                        "Distance (km)": visible_orders["distance_km"],
+                        "Status": visible_orders["status"],
+                        "Total (₹)": visible_orders["total"],
+                        "Bill no": visible_orders["bill_no"].apply(
+                            demo_data.format_bill_no
+                        ),
+                    }
+                ),
+                hide_index=True,
+            )
+
+            # The order number is unique, so this label stays the same after a
+            # status change and the selectbox does not jump to another order.
+            order_labels = {
+                f"{demo_data.format_order_no(row['id'])} - {row['fulfilment']} - "
+                f"{money(row['total'])}": row["id"]
+                for row in visible_orders.to_dict("records")
+            }
+            chosen_order_label = st.selectbox(
+                "Open an order", list(order_labels), key="open_order"
+            )
+            chosen_order_id = order_labels[chosen_order_label]
+            chosen_order = demo_data.get_order(chosen_order_id)
+            chosen_items = demo_data.get_order_items(chosen_order_id)
+
+            st.divider()
+            order_info_col, order_effect_col = st.columns(2)
+
+            with order_info_col:
+                st.markdown(f"**Order {demo_data.format_order_no(chosen_order_id)}**")
+                st.write(f"Status: **{chosen_order['status']}**")
+                st.write(f"Pickup or delivery: **{chosen_order['fulfilment']}**")
+                if chosen_order["distance_km"] is not None:
+                    st.write(
+                        f"Approximate distance: **{chosen_order['distance_km']:g} km**"
+                    )
+                st.write(f"Order total: **{money(chosen_order['total'])}**")
+
+            with order_effect_col:
+                stock_state = (
+                    "taken from stock"
+                    if chosen_order["stock_taken"]
+                    else "not taken from stock yet"
+                )
+                sale_state = (
+                    f"recorded as {demo_data.format_bill_no(chosen_order['bill_no'])}"
+                    if chosen_order["sale_recorded"]
+                    else "not recorded as a sale yet"
+                )
+                st.markdown("**What this order has done so far**")
+                st.write(f"Stock: **{stock_state}**")
+                st.write(f"Sale: **{sale_state}**")
+
+            st.dataframe(
+                pd.DataFrame(
+                    {
+                        "Product": chosen_items["name"],
+                        "Qty": chosen_items["quantity"],
+                        "Price each": chosen_items["unit_price"].apply(money),
+                        "Line total": chosen_items["line_total"].apply(money),
+                    }
+                ),
+                hide_index=True,
+            )
+
+            # -------------------------------------------------------------------
+            # The next step(s) this order is allowed to take
+            # -------------------------------------------------------------------
+            next_statuses = demo_data.get_next_statuses(chosen_order)
+
+            if not next_statuses:
+                st.info(
+                    f"This order is '{chosen_order['status']}' and cannot change any more."
+                )
+            else:
+                st.markdown("#### Move this order to the next status")
+                st.caption(
+                    "Accepting takes the stock once. Delivering records the sale once. "
+                    "Cancelling gives the stock back, but only before delivery."
+                )
+                status_columns = st.columns(len(next_statuses))
+                for column, next_status in zip(status_columns, next_statuses):
+                    if column.button(
+                        next_status, key=f"set_status_{chosen_order_id}_{next_status}"
+                    ):
+                        try:
+                            demo_data.set_order_status(chosen_order_id, next_status)
+                        except ValueError as error:
+                            st.error(str(error))
+                        else:
+                            st.session_state["flash_manage"] = (
+                                f"Order {demo_data.format_order_no(chosen_order_id)} is "
+                                f"now **{next_status}**."
+                            )
+                            st.rerun()
+
+    with st.expander("How the order statuses work"):
+        st.markdown(
+            "- **Pending** - the order is placed. No stock has been taken yet.\n"
+            "- **Accepted** - the shop accepts it, and the stock is taken **once**.\n"
+            "- **Preparing** / **Ready** - nothing happens to the stock.\n"
+            "- **Out for delivery** - delivery orders only. A pickup order goes "
+            "straight from Ready to Delivered.\n"
+            "- **Delivered** - the sale is recorded **once**, with its own bill number, "
+            "so the dashboard's estimated gross profit stays correct.\n"
+            "- **Cancelled** - the stock is given back, but only if it had been taken, "
+            "and never after delivery.\n"
+            "- **Delivery radius** - a delivery order is only allowed when the "
+            "approximate distance typed in is within the radius. Outside it, pickup is "
+            "the only option. There are no maps and no GPS in this app."
         )

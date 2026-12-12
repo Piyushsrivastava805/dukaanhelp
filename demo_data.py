@@ -1,11 +1,12 @@
 """Demo data for the Dukaan Saathi shopkeeper dashboard.
 
-This file is the "data layer". It does four jobs:
+This file is the "data layer". It does five jobs:
 
 1. Creates a small SQLite database file (demo_shop.db) on the first run.
 2. Fills it with 8 fictional products and sample sales for the last 7 days.
 3. Answers a few simple questions, such as "what were today's sales?".
 4. Saves changes: adding and editing products, restocking, and recording sales.
+5. Keeps demo customer orders and moves them from Pending to Delivered.
 
 Everything in here is DEMO / SAMPLE data. There is no real shop, customer,
 order, or payment information anywhere in this project.
@@ -27,6 +28,11 @@ import pandas as pd
 DB_FILE = "demo_shop.db"  # created automatically on the first run
 RANDOM_SEED = 7  # a fixed seed makes the sample sales identical on every run
 EXPIRY_WINDOW_DAYS = 7  # "expiring soon" = today through today + 7 days
+
+# The delivery radius is a shop setting, so it lives in the database instead of
+# being hard-coded. 3 km is the starting value the first time the app runs.
+DELIVERY_RADIUS_KM = 3.0
+DELIVERY_RADIUS_SETTING = "delivery_radius_km"
 
 # ---------------------------------------------------------------------------
 # The 8 fictional demo products
@@ -84,19 +90,60 @@ def _with_days_left(products):
     return products
 
 
+def _is_expired(expiry_date, on_date):
+    """True only if the expiry date has already passed.
+
+    A product expires at the END of its expiry date, so it can still be sold
+    on that day. None means the product does not expire at all.
+    """
+    return expiry_date is not None and expiry_date < on_date
+
+
+def _create_bill(connection, bill_date, bill_kind, total):
+    """Save one bill row and return its number.
+
+    bills.bill_no is an INTEGER PRIMARY KEY AUTOINCREMENT, which means SQLite
+    hands out the next number by itself. No two bills can ever get the same
+    number, and every sale line of that bill stores the same number.
+
+    bill_kind says where the bill came from: "counter" for the billing tab,
+    "order" for a delivered customer order, "demo-legacy" for the sample sales
+    that were saved before bill numbers existed.
+    """
+    cursor = connection.execute(
+        "INSERT INTO bills (bill_date, bill_kind, total) VALUES (?, ?, ?)",
+        (bill_date, bill_kind, float(total)),
+    )
+    return cursor.lastrowid
+
+
+def format_bill_no(bill_no):
+    """Turn a stored bill number into a label, for example BILL-0007."""
+    if bill_no is None or pd.isna(bill_no):
+        return "-"
+    return f"BILL-{int(bill_no):04d}"
+
+
+def format_order_no(order_id):
+    """Turn a stored order id into a label, for example ORD-0003."""
+    return f"ORD-{int(order_id):04d}"
+
+
 # ---------------------------------------------------------------------------
 # Step 1: create the tables and add the demo data (first run only)
 # ---------------------------------------------------------------------------
 def _add_missing_columns(connection):
     """Add columns that newer versions of this app need.
 
-    An older demo_shop.db was created before sales.unit_cost existed. This
-    adds that one column and fills it in from the product's current cost, so
-    your existing demo sales are kept instead of being thrown away.
+    An older demo_shop.db was created before sales.unit_cost and sales.bill_no
+    existed. This only ADDS those two columns. No row is deleted and no saved
+    sale is changed, so your existing demo sales are kept exactly as they are.
     """
     column_names = [row["name"] for row in connection.execute("PRAGMA table_info(sales)")]
     if "unit_cost" not in column_names:
         connection.execute("ALTER TABLE sales ADD COLUMN unit_cost REAL")
+    if "bill_no" not in column_names:
+        connection.execute("ALTER TABLE sales ADD COLUMN bill_no INTEGER")
 
     # Only fill in rows that are still empty. A cost that was already saved is
     # never overwritten, so past estimated gross profit never changes.
@@ -109,6 +156,34 @@ def _add_missing_columns(connection):
         WHERE unit_cost IS NULL
         """
     )
+
+
+def _backfill_bill_numbers(connection):
+    """Give every older sale row a bill number, so no sale is left without one.
+
+    Sales saved before bill numbers existed each get their own bill, because
+    each of those rows was recorded on its own. The sale rows themselves are
+    never changed; only the new bill_no column is filled in.
+    """
+    old_rows = connection.execute(
+        """
+        SELECT id, sale_date, quantity, unit_price
+        FROM sales
+        WHERE bill_no IS NULL
+        ORDER BY id
+        """
+    ).fetchall()
+
+    for row in old_rows:
+        bill_no = _create_bill(
+            connection,
+            row["sale_date"],
+            "demo-legacy",
+            row["quantity"] * row["unit_price"],
+        )
+        connection.execute(
+            "UPDATE sales SET bill_no = ? WHERE id = ?", (bill_no, row["id"])
+        )
 
 
 def ensure_demo_database():
@@ -141,7 +216,58 @@ def ensure_demo_database():
                 sale_date  TEXT NOT NULL,
                 quantity   INTEGER NOT NULL,
                 unit_price REAL NOT NULL,
-                unit_cost  REAL
+                unit_cost  REAL,
+                bill_no    INTEGER
+            )
+            """
+        )
+        # One row per confirmed bill. Every sale line of that bill shares its number.
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS bills (
+                bill_no   INTEGER PRIMARY KEY AUTOINCREMENT,
+                bill_date TEXT NOT NULL,
+                bill_kind TEXT NOT NULL,
+                total     REAL NOT NULL
+            )
+            """
+        )
+        # One row per demo customer order.
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS orders (
+                id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_date    TEXT NOT NULL,
+                customer_name TEXT NOT NULL,
+                fulfilment    TEXT NOT NULL,
+                distance_km   REAL,
+                status        TEXT NOT NULL,
+                total         REAL NOT NULL,
+                stock_taken   INTEGER NOT NULL DEFAULT 0,
+                sale_recorded INTEGER NOT NULL DEFAULT 0,
+                bill_no       INTEGER
+            )
+            """
+        )
+        # The products inside each order.
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS order_items (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_id   INTEGER NOT NULL,
+                product_id INTEGER NOT NULL,
+                name       TEXT NOT NULL,
+                quantity   INTEGER NOT NULL,
+                unit_price REAL NOT NULL
+            )
+            """
+        )
+        # Small key/value notebook for shop settings, such as the delivery radius.
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS settings (
+                key   TEXT PRIMARY KEY,
+                value TEXT NOT NULL
             )
             """
         )
@@ -151,6 +277,9 @@ def ensure_demo_database():
         already_seeded = connection.execute("SELECT COUNT(*) FROM products").fetchone()[0]
         if already_seeded == 0:
             _insert_demo_data(connection)
+
+        # Runs after seeding too, so the sample sales also get a bill number.
+        _backfill_bill_numbers(connection)
 
         connection.commit()
     finally:
@@ -467,6 +596,9 @@ def record_sale(cart):
     Everything happens in ONE transaction: if any line fails, no sale is saved
     and no stock is reduced. That is why the shopkeeper never ends up with
     half a bill.
+
+    Expired products are refused here as well as on screen, because stock can
+    sit on the shelf for days after the shopkeeper last looked at the screen.
     """
     if not cart:
         raise ValueError("The cart is empty, so there is nothing to bill.")
@@ -475,6 +607,7 @@ def record_sale(cart):
     try:
         sale_date = date.today().isoformat()
         lines = []
+        sale_rows = []
         total = 0.0
         gross_profit = 0.0
 
@@ -485,7 +618,7 @@ def record_sale(cart):
 
             product = connection.execute(
                 """
-                SELECT name, cost_price, selling_price, stock_qty
+                SELECT name, cost_price, selling_price, stock_qty, expiry_date
                 FROM products
                 WHERE id = ?
                 """,
@@ -493,6 +626,12 @@ def record_sale(cart):
             ).fetchone()
             if product is None:
                 raise ValueError("A product in the cart no longer exists.")
+
+            if _is_expired(product["expiry_date"], sale_date):
+                raise ValueError(
+                    f"{product['name']} expired on {product['expiry_date']}, so it "
+                    f"cannot be sold. Remove it from the cart and from the stock."
+                )
 
             if quantity > product["stock_qty"]:
                 raise ValueError(
@@ -511,18 +650,8 @@ def record_sale(cart):
 
             # The cost price is copied into the sale row. This is what keeps
             # old estimated gross profit correct after a cost price changes.
-            connection.execute(
-                """
-                INSERT INTO sales (product_id, sale_date, quantity, unit_price, unit_cost)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    product_id,
-                    sale_date,
-                    quantity,
-                    product["selling_price"],
-                    product["cost_price"],
-                ),
+            sale_rows.append(
+                (product_id, quantity, product["selling_price"], product["cost_price"])
             )
 
             line_total = quantity * product["selling_price"]
@@ -537,6 +666,18 @@ def record_sale(cart):
                 }
             )
 
+        # One bill number for the whole bill, shared by every line in it.
+        bill_no = _create_bill(connection, sale_date, "counter", total)
+        for product_id, quantity, unit_price, unit_cost in sale_rows:
+            connection.execute(
+                """
+                INSERT INTO sales
+                    (product_id, sale_date, quantity, unit_price, unit_cost, bill_no)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (product_id, sale_date, quantity, unit_price, unit_cost, bill_no),
+            )
+
         connection.commit()
     except Exception:
         connection.rollback()  # undo the whole bill
@@ -545,6 +686,7 @@ def record_sale(cart):
         connection.close()
 
     return {
+        "bill_no": bill_no,
         "sale_date": sale_date,
         "lines": lines,
         "line_count": len(lines),
@@ -557,7 +699,8 @@ def get_recent_sales(limit=10):
     """The newest sale lines first, with the cost saved on each sale."""
     return _read_sql(
         """
-        SELECT s.sale_date AS sale_date,
+        SELECT s.bill_no AS bill_no,
+               s.sale_date AS sale_date,
                p.name AS name,
                s.quantity AS quantity,
                s.unit_price AS unit_price,
@@ -570,3 +713,432 @@ def get_recent_sales(limit=10):
         """,
         (int(limit),),
     )
+
+
+# ---------------------------------------------------------------------------
+# Step 5: which products may be sold right now
+# ---------------------------------------------------------------------------
+def get_sellable_products():
+    """Products that can be sold right now: in stock and not past expiry.
+
+    A product that expires today can still be sold today, because it expires at
+    the end of that day. One that expired yesterday cannot be sold at all.
+
+    The check is written in SQL so that the screen and the database always
+    agree on what "expired" means, instead of each one guessing.
+    """
+    return _read_sql(
+        """
+        SELECT id, name, category, cost_price, selling_price,
+               stock_qty, reorder_level, expiry_date
+        FROM products
+        WHERE stock_qty > 0
+          AND (expiry_date IS NULL OR expiry_date >= ?)
+        ORDER BY name ASC
+        """,
+        (date.today().isoformat(),),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Step 6: shop settings (the delivery radius)
+# ---------------------------------------------------------------------------
+def get_setting(key, default):
+    """Read one saved setting, or return `default` if it was never saved."""
+    rows = _read_sql("SELECT value FROM settings WHERE key = ?", (key,))
+    return default if rows.empty else rows["value"].iloc[0]
+
+
+def set_setting(key, value):
+    """Save one setting. Saving the same key again simply replaces the old value."""
+    _run_write(
+        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+        (key, str(value)),
+    )
+
+
+def get_delivery_radius_km():
+    """The delivery radius in km. It starts at DELIVERY_RADIUS_KM (3 km)."""
+    return float(get_setting(DELIVERY_RADIUS_SETTING, DELIVERY_RADIUS_KM))
+
+
+def set_delivery_radius_km(radius_km):
+    """Change the delivery radius. It must be more than 0 km."""
+    radius_km = float(radius_km)
+    if radius_km <= 0:
+        raise ValueError("The delivery radius must be more than 0 km.")
+    set_setting(DELIVERY_RADIUS_SETTING, radius_km)
+    return radius_km
+
+
+# ---------------------------------------------------------------------------
+# Step 7: demo customer orders
+# ---------------------------------------------------------------------------
+# The order flow, in order. "Out for delivery" only makes sense for delivery,
+# so a pickup order goes straight from Ready to Delivered.
+PICKUP_FLOW = ["Pending", "Accepted", "Preparing", "Ready", "Delivered"]
+DELIVERY_FLOW = [
+    "Pending",
+    "Accepted",
+    "Preparing",
+    "Ready",
+    "Out for delivery",
+    "Delivered",
+]
+ORDER_STATUSES = [
+    "Pending",
+    "Accepted",
+    "Preparing",
+    "Ready",
+    "Out for delivery",
+    "Delivered",
+    "Cancelled",
+]
+
+# There are no real customers in this app, so every order uses the same
+# fictional name. The order number is what tells two orders apart.
+DEMO_CUSTOMER = "Demo customer"
+
+
+def get_orders():
+    """All orders, newest first, as a table for the shop view."""
+    return _read_sql(
+        """
+        SELECT id, order_date, customer_name, fulfilment, distance_km, status,
+               total, stock_taken, sale_recorded, bill_no
+        FROM orders
+        ORDER BY id DESC
+        """
+    )
+
+
+def get_order(order_id):
+    """One order as a plain dict, or None if it does not exist."""
+    connection = _connect()
+    try:
+        row = connection.execute(
+            """
+            SELECT id, order_date, customer_name, fulfilment, distance_km, status,
+                   total, stock_taken, sale_recorded, bill_no
+            FROM orders
+            WHERE id = ?
+            """,
+            (order_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+    return dict(row) if row is not None else None
+
+
+def get_order_items(order_id):
+    """The product lines inside one order."""
+    return _read_sql(
+        """
+        SELECT product_id, name, quantity, unit_price,
+               quantity * unit_price AS line_total
+        FROM order_items
+        WHERE order_id = ?
+        ORDER BY id ASC
+        """,
+        (order_id,),
+    )
+
+
+def get_next_statuses(order):
+    """The statuses this order is allowed to move to next.
+
+    An order moves one step forward in its flow, or it can be cancelled - but
+    only while it has not been delivered yet. Accepting the order again is not
+    offered, which is what stops the stock being taken twice.
+    """
+    status = order["status"]
+    if status in ("Delivered", "Cancelled"):
+        return []
+
+    flow = DELIVERY_FLOW if order["fulfilment"] == "Delivery" else PICKUP_FLOW
+    options = []
+    if status in flow:
+        next_index = flow.index(status) + 1
+        if next_index < len(flow):
+            options.append(flow[next_index])
+    options.append("Cancelled")
+    return options
+
+
+def create_order(items, fulfilment, distance_km=None):
+    """Save a new demo order as Pending, and return a small summary.
+
+    `items` is a dict like {product_id: quantity}.
+
+    Placing an order does NOT reduce the stock. The stock is only taken when
+    the shop accepts the order, so an order that is never accepted never
+    touches the shelves.
+    """
+    if not items:
+        raise ValueError("Choose at least one product for the order.")
+
+    if fulfilment not in ("Pickup", "Delivery"):
+        raise ValueError("Please choose pickup or delivery.")
+
+    # The radius is checked here too, not only on the screen, so a delivery
+    # outside the radius can never be saved by any route.
+    if fulfilment == "Delivery":
+        if distance_km is None or float(distance_km) <= 0:
+            raise ValueError("Please enter the approximate distance in km.")
+        radius = get_delivery_radius_km()
+        if float(distance_km) > radius:
+            raise ValueError(
+                f"That address is about {float(distance_km):g} km away, which is "
+                f"outside the {radius:g} km delivery radius. Pickup is still available."
+            )
+        distance_value = float(distance_km)
+    else:
+        distance_value = None
+
+    connection = _connect()
+    try:
+        order_date = date.today().isoformat()
+        rows = []
+        total = 0.0
+
+        for product_id, quantity in items.items():
+            quantity = int(quantity)
+            if quantity <= 0:
+                raise ValueError("Quantity must be at least 1.")
+
+            product = connection.execute(
+                """
+                SELECT name, selling_price, stock_qty, expiry_date
+                FROM products
+                WHERE id = ?
+                """,
+                (product_id,),
+            ).fetchone()
+            if product is None:
+                raise ValueError("A product in the order no longer exists.")
+
+            if _is_expired(product["expiry_date"], order_date):
+                raise ValueError(
+                    f"{product['name']} has expired, so it cannot be ordered."
+                )
+
+            # A first availability check, so the customer is told straight away.
+            # The real check happens again when the shop accepts the order.
+            if quantity > product["stock_qty"]:
+                raise ValueError(
+                    f"Only {product['stock_qty']} unit(s) of {product['name']} are "
+                    f"in stock, so you cannot order {quantity}."
+                )
+
+            total += quantity * product["selling_price"]
+            rows.append(
+                (product_id, product["name"], quantity, product["selling_price"])
+            )
+
+        cursor = connection.execute(
+            """
+            INSERT INTO orders
+                (order_date, customer_name, fulfilment, distance_km, status,
+                 total, stock_taken, sale_recorded)
+            VALUES (?, ?, ?, ?, ?, ?, 0, 0)
+            """,
+            (
+                order_date,
+                DEMO_CUSTOMER,
+                fulfilment,
+                distance_value,
+                "Pending",
+                total,
+            ),
+        )
+        order_id = cursor.lastrowid
+
+        for product_id, name, quantity, unit_price in rows:
+            connection.execute(
+                """
+                INSERT INTO order_items (order_id, product_id, name, quantity, unit_price)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (order_id, product_id, name, quantity, unit_price),
+            )
+
+        connection.commit()
+    except Exception:
+        connection.rollback()  # nothing is saved if anything went wrong
+        raise
+    finally:
+        connection.close()
+
+    return {
+        "order_id": order_id,
+        "order_no": format_order_no(order_id),
+        "status": "Pending",
+        "fulfilment": fulfilment,
+        "distance_km": distance_value,
+        "total": total,
+        "line_count": len(rows),
+    }
+
+
+def set_order_status(order_id, new_status):
+    """Move an order to its next status and do the matching stock/sale work.
+
+    The rules that keep stock changes happening only once:
+
+    * Pending -> Accepted   : the stock is taken, once.
+    * Preparing, Ready, Out for delivery : nothing happens to the stock.
+    * Delivered             : the sale is recorded, once, with its own bill.
+    * Cancelled             : the stock is given back, but only if it had been
+                              taken, and never after delivery.
+
+    Everything runs inside ONE transaction, so a half-finished order is
+    impossible.
+    """
+    connection = _connect()
+    try:
+        order = connection.execute(
+            """
+            SELECT id, fulfilment, status, stock_taken, sale_recorded, bill_no
+            FROM orders
+            WHERE id = ?
+            """,
+            (order_id,),
+        ).fetchone()
+        if order is None:
+            raise ValueError("That order no longer exists.")
+
+        old_status = order["status"]
+        if new_status not in get_next_statuses(order):
+            raise ValueError(
+                f"An order that is '{old_status}' cannot move to '{new_status}'."
+            )
+
+        items = connection.execute(
+            """
+            SELECT product_id, name, quantity, unit_price
+            FROM order_items
+            WHERE order_id = ?
+            ORDER BY id
+            """,
+            (order_id,),
+        ).fetchall()
+
+        bill_no = order["bill_no"]
+        today_iso = date.today().isoformat()
+
+        if new_status == "Accepted":
+            # Take the stock now - this is the only place stock goes down for
+            # an order, and it can only happen once.
+            for item in items:
+                product = connection.execute(
+                    """
+                    SELECT name, cost_price, stock_qty, expiry_date
+                    FROM products
+                    WHERE id = ?
+                    """,
+                    (item["product_id"],),
+                ).fetchone()
+                if product is None:
+                    raise ValueError(f"{item['name']} is no longer in the inventory.")
+
+                if _is_expired(product["expiry_date"], today_iso):
+                    raise ValueError(
+                        f"{item['name']} has expired, so this order cannot be accepted."
+                    )
+
+                cursor = connection.execute(
+                    "UPDATE products SET stock_qty = stock_qty - ? "
+                    "WHERE id = ? AND stock_qty >= ?",
+                    (item["quantity"], item["product_id"], item["quantity"]),
+                )
+                if cursor.rowcount != 1:
+                    raise ValueError(f"Not enough stock left for {item['name']}.")
+
+        elif new_status == "Delivered":
+            # Record the sale once, and only once.
+            if order["sale_recorded"]:
+                raise ValueError("This order has already been recorded as a sale.")
+            if not order["stock_taken"]:
+                raise ValueError("Accept the order first, so its stock is taken.")
+
+            order_total = sum(item["quantity"] * item["unit_price"] for item in items)
+            bill_no = _create_bill(connection, today_iso, "order", order_total)
+
+            for item in items:
+                # The cost is read now, when the sale is recorded, so the
+                # dashboard's estimated gross profit uses the real cost of the
+                # goods that just left the shop.
+                product = connection.execute(
+                    "SELECT cost_price FROM products WHERE id = ?",
+                    (item["product_id"],),
+                ).fetchone()
+                unit_cost = product["cost_price"] if product is not None else 0.0
+
+                connection.execute(
+                    """
+                    INSERT INTO sales
+                        (product_id, sale_date, quantity, unit_price, unit_cost, bill_no)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        item["product_id"],
+                        today_iso,
+                        item["quantity"],
+                        item["unit_price"],
+                        unit_cost,
+                        bill_no,
+                    ),
+                )
+
+        elif new_status == "Cancelled":
+            if order["sale_recorded"]:
+                raise ValueError(
+                    "This order was already delivered, so it cannot be cancelled."
+                )
+            # Give the stock back, but only if it was taken in the first place.
+            if order["stock_taken"]:
+                for item in items:
+                    connection.execute(
+                        "UPDATE products SET stock_qty = stock_qty + ? WHERE id = ?",
+                        (item["quantity"], item["product_id"]),
+                    )
+
+        if new_status == "Accepted":
+            stock_taken = 1
+        elif new_status == "Cancelled":
+            stock_taken = 0
+        else:
+            stock_taken = order["stock_taken"]
+
+        sale_recorded = 1 if new_status == "Delivered" else order["sale_recorded"]
+
+        # "AND status = ?" makes sure the order has not changed since it was
+        # read. If it has, nothing is saved and the page is reloaded.
+        cursor = connection.execute(
+            """
+            UPDATE orders
+            SET status = ?, stock_taken = ?, sale_recorded = ?, bill_no = ?
+            WHERE id = ? AND status = ?
+            """,
+            (
+                new_status,
+                stock_taken,
+                sale_recorded,
+                bill_no,
+                order_id,
+                old_status,
+            ),
+        )
+        if cursor.rowcount != 1:
+            raise ValueError(
+                "This order was changed somewhere else. Please reload the page."
+            )
+
+        connection.commit()
+    except Exception:
+        connection.rollback()  # undo everything if anything went wrong
+        raise
+    finally:
+        connection.close()
+
+    return get_order(order_id)
