@@ -1,10 +1,11 @@
 """Demo data for the Dukaan Saathi shopkeeper dashboard.
 
-This file is the "data layer". It does three jobs:
+This file is the "data layer". It does four jobs:
 
 1. Creates a small SQLite database file (demo_shop.db) on the first run.
 2. Fills it with 8 fictional products and sample sales for the last 7 days.
 3. Answers a few simple questions, such as "what were today's sales?".
+4. Saves changes: adding and editing products, restocking, and recording sales.
 
 Everything in here is DEMO / SAMPLE data. There is no real shop, customer,
 order, or payment information anywhere in this project.
@@ -86,6 +87,30 @@ def _with_days_left(products):
 # ---------------------------------------------------------------------------
 # Step 1: create the tables and add the demo data (first run only)
 # ---------------------------------------------------------------------------
+def _add_missing_columns(connection):
+    """Add columns that newer versions of this app need.
+
+    An older demo_shop.db was created before sales.unit_cost existed. This
+    adds that one column and fills it in from the product's current cost, so
+    your existing demo sales are kept instead of being thrown away.
+    """
+    column_names = [row["name"] for row in connection.execute("PRAGMA table_info(sales)")]
+    if "unit_cost" not in column_names:
+        connection.execute("ALTER TABLE sales ADD COLUMN unit_cost REAL")
+
+    # Only fill in rows that are still empty. A cost that was already saved is
+    # never overwritten, so past estimated gross profit never changes.
+    connection.execute(
+        """
+        UPDATE sales
+        SET unit_cost = (
+            SELECT products.cost_price FROM products WHERE products.id = sales.product_id
+        )
+        WHERE unit_cost IS NULL
+        """
+    )
+
+
 def ensure_demo_database():
     """Create the database and demo data if they do not exist yet.
 
@@ -115,10 +140,13 @@ def ensure_demo_database():
                 product_id INTEGER NOT NULL,
                 sale_date  TEXT NOT NULL,
                 quantity   INTEGER NOT NULL,
-                unit_price REAL NOT NULL
+                unit_price REAL NOT NULL,
+                unit_cost  REAL
             )
             """
         )
+
+        _add_missing_columns(connection)
 
         already_seeded = connection.execute("SELECT COUNT(*) FROM products").fetchone()[0]
         if already_seeded == 0:
@@ -157,15 +185,16 @@ def _insert_demo_data(connection):
     for days_ago in range(6, -1, -1):
         sale_date = (today - timedelta(days=days_ago)).isoformat()
         for product_id, product in zip(product_ids, PRODUCTS):
+            cost_price = product[2]
             selling_price = product[3]
             typical_daily_sales = product[7]
             quantity = rng.randint(1, typical_daily_sales)
             connection.execute(
                 """
-                INSERT INTO sales (product_id, sale_date, quantity, unit_price)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO sales (product_id, sale_date, quantity, unit_price, unit_cost)
+                VALUES (?, ?, ?, ?, ?)
                 """,
-                (product_id, sale_date, quantity, selling_price),
+                (product_id, sale_date, quantity, selling_price, cost_price),
             )
 
 
@@ -186,15 +215,16 @@ def get_today_gross_profit():
     """Estimated gross profit for today (demo data).
 
     Gross profit = sales revenue minus the product cost of the items sold.
+    The cost comes from sales.unit_cost, the cost saved on the day of the
+    sale, so editing a product's cost later does not change past days.
     Shop expenses such as rent, salaries, electricity, and transport are
     NOT subtracted here, so this is not net profit.
     """
     rows = _read_sql(
         """
-        SELECT COALESCE(SUM(s.quantity * (s.unit_price - p.cost_price)), 0) AS total
-        FROM sales AS s
-        JOIN products AS p ON p.id = s.product_id
-        WHERE s.sale_date = ?
+        SELECT COALESCE(SUM(quantity * (unit_price - unit_cost)), 0) AS total
+        FROM sales
+        WHERE sale_date = ?
         """,
         (date.today().isoformat(),),
     )
@@ -261,15 +291,14 @@ def get_last_7_days():
 
     daily = _read_sql(
         """
-        SELECT s.sale_date AS sale_date,
-               SUM(s.quantity * s.unit_price) AS sales,
-               SUM(s.quantity * (s.unit_price - p.cost_price)) AS gross_profit
-        FROM sales AS s
-        JOIN products AS p ON p.id = s.product_id
-        WHERE s.sale_date >= ?
-          AND s.sale_date <= ?
-        GROUP BY s.sale_date
-        ORDER BY s.sale_date ASC
+        SELECT sale_date AS sale_date,
+               SUM(quantity * unit_price) AS sales,
+               SUM(quantity * (unit_price - unit_cost)) AS gross_profit
+        FROM sales
+        WHERE sale_date >= ?
+          AND sale_date <= ?
+        GROUP BY sale_date
+        ORDER BY sale_date ASC
         """,
         (first_day.isoformat(), today.isoformat()),
     )
@@ -282,3 +311,262 @@ def get_last_7_days():
     daily["day"] = pd.to_datetime(daily["sale_date"]).dt.strftime("%a %d %b")
 
     return daily[["sale_date", "day", "sales", "gross_profit"]]
+
+
+# ---------------------------------------------------------------------------
+# Step 3: inventory - adding, editing, and restocking products
+# ---------------------------------------------------------------------------
+def _run_write(query, params=()):
+    """Run one INSERT/UPDATE query, save it, and close the connection.
+
+    Returns (lastrowid, rowcount) in case the caller needs them.
+    """
+    connection = _connect()
+    try:
+        cursor = connection.execute(query, params)
+        connection.commit()  # commit = actually save the change to the file
+        return cursor.lastrowid, cursor.rowcount
+    finally:
+        connection.close()
+
+
+def get_all_products():
+    """Every product with the columns the inventory screen shows."""
+    return _read_sql(
+        """
+        SELECT id, name, category, cost_price, selling_price,
+               stock_qty, reorder_level, expiry_date
+        FROM products
+        ORDER BY name ASC
+        """
+    )
+
+
+def get_product(product_id):
+    """One product as a plain dict, or None if it no longer exists."""
+    connection = _connect()
+    try:
+        row = connection.execute(
+            """
+            SELECT id, name, category, cost_price, selling_price,
+                   stock_qty, reorder_level, expiry_date
+            FROM products
+            WHERE id = ?
+            """,
+            (product_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+    return dict(row) if row is not None else None
+
+
+def _check_product_values(name, cost_price, selling_price, stock_qty, reorder_level):
+    """Stop obviously wrong input before it reaches the database."""
+    if not name.strip():
+        raise ValueError("Please type a product name.")
+    if cost_price < 0 or selling_price < 0:
+        raise ValueError("Prices cannot be negative.")
+    if stock_qty < 0:
+        raise ValueError("Units in stock cannot be negative.")
+    if reorder_level < 0:
+        raise ValueError("The reorder level cannot be negative.")
+
+
+def add_product(name, category, cost_price, selling_price, stock_qty, reorder_level, expiry_date):
+    """Add a new product and return its new id.
+
+    expiry_date is a 'YYYY-MM-DD' text, or None for a product that does not
+    expire.
+    """
+    _check_product_values(name, cost_price, selling_price, stock_qty, reorder_level)
+
+    new_id, _ = _run_write(
+        """
+        INSERT INTO products
+            (name, category, cost_price, selling_price, stock_qty, expiry_date, reorder_level)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            name.strip(),
+            category.strip() or "Other",
+            float(cost_price),
+            float(selling_price),
+            int(stock_qty),
+            expiry_date,
+            int(reorder_level),
+        ),
+    )
+    return new_id
+
+
+def update_product(product_id, name, category, cost_price, selling_price, stock_qty, reorder_level, expiry_date):
+    """Change a product's details.
+
+    Changing cost_price here only affects FUTURE sales. Every sale keeps the
+    cost that was saved with it, so past profit stays exactly as it was.
+    """
+    _check_product_values(name, cost_price, selling_price, stock_qty, reorder_level)
+
+    _, changed_rows = _run_write(
+        """
+        UPDATE products
+        SET name = ?, category = ?, cost_price = ?, selling_price = ?,
+            stock_qty = ?, reorder_level = ?, expiry_date = ?
+        WHERE id = ?
+        """,
+        (
+            name.strip(),
+            category.strip() or "Other",
+            float(cost_price),
+            float(selling_price),
+            int(stock_qty),
+            int(reorder_level),
+            expiry_date,
+            product_id,
+        ),
+    )
+    if changed_rows != 1:
+        raise ValueError("That product no longer exists.")
+    return product_id
+
+
+def restock_product(product_id, extra_units):
+    """Add units to a product's stock and return the new stock count."""
+    if extra_units <= 0:
+        raise ValueError("Please add at least 1 unit.")
+
+    connection = _connect()
+    try:
+        cursor = connection.execute(
+            "UPDATE products SET stock_qty = stock_qty + ? WHERE id = ?",
+            (int(extra_units), product_id),
+        )
+        if cursor.rowcount != 1:
+            raise ValueError("That product no longer exists.")
+        connection.commit()
+        row = connection.execute(
+            "SELECT stock_qty FROM products WHERE id = ?", (product_id,)
+        ).fetchone()
+    except Exception:
+        connection.rollback()  # undo everything if anything went wrong
+        raise
+    finally:
+        connection.close()
+
+    return row["stock_qty"]
+
+
+# ---------------------------------------------------------------------------
+# Step 4: billing - recording a confirmed sale
+# ---------------------------------------------------------------------------
+def record_sale(cart):
+    """Save a confirmed sale, reduce the stock, and return a small receipt.
+
+    `cart` is a dict like {product_id: quantity}, for example {1: 2, 4: 1}.
+
+    Everything happens in ONE transaction: if any line fails, no sale is saved
+    and no stock is reduced. That is why the shopkeeper never ends up with
+    half a bill.
+    """
+    if not cart:
+        raise ValueError("The cart is empty, so there is nothing to bill.")
+
+    connection = _connect()
+    try:
+        sale_date = date.today().isoformat()
+        lines = []
+        total = 0.0
+        gross_profit = 0.0
+
+        for product_id, quantity in cart.items():
+            quantity = int(quantity)
+            if quantity <= 0:
+                raise ValueError("Quantity must be at least 1.")
+
+            product = connection.execute(
+                """
+                SELECT name, cost_price, selling_price, stock_qty
+                FROM products
+                WHERE id = ?
+                """,
+                (product_id,),
+            ).fetchone()
+            if product is None:
+                raise ValueError("A product in the cart no longer exists.")
+
+            if quantity > product["stock_qty"]:
+                raise ValueError(
+                    f"Only {product['stock_qty']} unit(s) of {product['name']} left in "
+                    f"stock, so you cannot sell {quantity}."
+                )
+
+            # Reduce the stock only if enough is still there. If no row is
+            # changed, the stock was too low, so the whole sale is refused.
+            cursor = connection.execute(
+                "UPDATE products SET stock_qty = stock_qty - ? WHERE id = ? AND stock_qty >= ?",
+                (quantity, product_id, quantity),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError(f"Not enough stock left for {product['name']}.")
+
+            # The cost price is copied into the sale row. This is what keeps
+            # old estimated gross profit correct after a cost price changes.
+            connection.execute(
+                """
+                INSERT INTO sales (product_id, sale_date, quantity, unit_price, unit_cost)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    product_id,
+                    sale_date,
+                    quantity,
+                    product["selling_price"],
+                    product["cost_price"],
+                ),
+            )
+
+            line_total = quantity * product["selling_price"]
+            total += line_total
+            gross_profit += quantity * (product["selling_price"] - product["cost_price"])
+            lines.append(
+                {
+                    "name": product["name"],
+                    "quantity": quantity,
+                    "unit_price": product["selling_price"],
+                    "line_total": line_total,
+                }
+            )
+
+        connection.commit()
+    except Exception:
+        connection.rollback()  # undo the whole bill
+        raise
+    finally:
+        connection.close()
+
+    return {
+        "sale_date": sale_date,
+        "lines": lines,
+        "line_count": len(lines),
+        "total": total,
+        "gross_profit": gross_profit,
+    }
+
+
+def get_recent_sales(limit=10):
+    """The newest sale lines first, with the cost saved on each sale."""
+    return _read_sql(
+        """
+        SELECT s.sale_date AS sale_date,
+               p.name AS name,
+               s.quantity AS quantity,
+               s.unit_price AS unit_price,
+               s.unit_cost AS unit_cost,
+               s.quantity * s.unit_price AS line_total
+        FROM sales AS s
+        JOIN products AS p ON p.id = s.product_id
+        ORDER BY s.id DESC
+        LIMIT ?
+        """,
+        (int(limit),),
+    )
