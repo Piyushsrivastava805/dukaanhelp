@@ -272,3 +272,9 @@ This is a demo, not a shop system. It has no login, no payment processing, no QR
 codes, no maps or GPS, no real customer records, and no AI model trained on this
 shop's data. The delivery distance is typed in by hand. Everything is fictional,
 and all figures are labelled as demo/sample data.
+
+
+
+## Team
+- Piyush Srivastava: app and code
+- Vaibhavi Shukla: deploying, presentation, testing and documentation
