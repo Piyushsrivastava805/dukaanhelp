@@ -52,9 +52,13 @@ CONTRACT_FIELDS = ["action", "product", "quantity", "requires_confirmation", "re
 ALLOWED_ACTIONS = command_parser.ACTIONS
 STOCK_CHANGING_ACTIONS = command_parser.STOCK_CHANGING_ACTIONS
 
-# The Gemini model used for interpretation. Change this one line to use a
-# different model. It must be a model that can answer in JSON.
-MODEL_NAME = "gemini-2.5-flash"
+# The Gemini model, used for BOTH typed command interpretation and voice
+# transcription. Change this one line to use a different model; it must be a
+# model that can answer in JSON and accept audio input.
+#
+# gemini-2.5-flash answers 404 ("no longer available to new users") for new API
+# keys, so this uses the model the error names as its replacement.
+MODEL_NAME = "gemini-3.5-flash-lite"
 
 # The name of the environment variable / Streamlit secret to read.
 ENV_VAR_NAME = "GEMINI_API_KEY"
