@@ -1,5 +1,9 @@
 # Dukaan Saathi — a demo shopkeeper dashboard
 
+**Live demo:** https://dukaanapp-bcqwtlkt2rfcxn5stmwtre.streamlit.app/
+**Who it's for:** small kirana (grocery) shop owners in India, and their customers.
+**Tech used:** Python, Streamlit, SQLite, pandas, Google Gemini API (typed and voice), rule-based fallback parser, Adaption dataset export (evaluated, see section 4).
+
 A small Streamlit app for a fictional Indian grocery shop. It shows a shopkeeper
 their daily numbers, lets them manage stock, record sales, take demo customer
 orders, and read demo customer reviews. There is also a command assistant that
